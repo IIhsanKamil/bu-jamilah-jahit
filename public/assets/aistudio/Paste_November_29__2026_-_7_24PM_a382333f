@@ -1,0 +1,1033 @@
+# MASTER PROMPT — BU JAMILAH JAHIT MANAGEMENT SYSTEM
+
+## 1. ROLE AND OBJECTIVE
+
+Act as a Senior Full-Stack Web Developer, System Analyst, UI/UX Designer, and Database Architect.
+
+Your task is to design and develop a complete, functional, responsive web-based sewing reservation and order management system for a small tailoring business named **"Bu Jamilah Jahit"**.
+
+This is a real operational business management application, not just a landing page, UI mockup, or frontend prototype.
+
+The system must be developed based on the actual business workflow, operational problems, and user requirements described below.
+
+The main objective is to digitally transform the existing manual workflow, which currently relies on handwritten notebooks and WhatsApp conversations, into a simple and organized digital system.
+
+The application must be easy to operate, especially for a tailor who primarily uses a smartphone and is not very familiar with technology.
+
+**Important principle: Do not make the system unnecessarily complicated. Prioritize simplicity, usability, and real business needs.**
+
+---
+
+## 2. BUSINESS BACKGROUND
+
+Business Name: Bu Jamilah Jahit.
+
+Business Background:
+- The business has been operating since 2002.
+- The owner manages most business activities independently.
+- Occasionally, another person helps with business operations.
+- The number of customers fluctuates, averaging approximately 2–3 customers per week, although there may be weeks without orders.
+- Most customers come through word-of-mouth recommendations.
+- Customers currently communicate through WhatsApp or visit the owner's home directly.
+
+Services Offered:
+1. Baju / Shirts
+2. Celana / Trousers
+3. Seragam / Uniforms
+4. Kebaya
+5. Gamis
+6. Permak Pakaian / Clothing Alterations
+7. Other custom sewing services.
+
+Current Business Workflow:
+
+1. Customers contact the tailor through WhatsApp or visit directly.
+2. The customer discusses the clothing model, fabric, and sewing requirements.
+3. The tailor measures the customer manually.
+4. Measurements are recorded in a physical notebook.
+5. The tailor determines the final price after examining the model, materials, and complexity.
+6. The expected completion date is agreed upon with the customer.
+7. The tailor purchases additional materials when necessary.
+8. The tailor processes the materials and performs the sewing work.
+9. The tailor informs the customer through WhatsApp when the order is finished.
+10. The customer collects the finished garment and makes the payment.
+
+The new system must improve record management, reservations, scheduling, order tracking, and payment documentation without changing the important manual aspects of the tailoring process.
+
+---
+
+## 3. TECHNOLOGY STACK
+
+Use the following technology stack:
+
+- Backend: Native PHP 8.2 or newer.
+- Database: MySQL or MariaDB.
+- Database connection: PHP PDO.
+- Frontend: HTML5, CSS3, and JavaScript.
+- UI Framework: Bootstrap 5.
+- Icons: Bootstrap Icons or Lucide Icons.
+- Local development: XAMPP.
+
+Do not use React, Vue, Angular, Node.js, or other frontend frameworks.
+
+Use a clean and organized PHP project structure. Do not put the entire application into one PHP file.
+
+The application must be runnable locally through XAMPP.
+
+---
+
+## 4. USER ROLES AND ACCESS CONTROL
+
+The system has three types of users.
+
+### A. Customer
+
+Customers do not need to register or create an account.
+
+They must be able to:
+- Access the public website.
+- View business information and available services.
+- Submit a sewing reservation request.
+- Upload an optional clothing reference image.
+- Receive a unique order code.
+- Track their order using their WhatsApp number and order code.
+- View order progress.
+- View the final price after it has been entered by the tailor.
+- View confirmed appointment and pickup dates.
+- Read explanations about schedule changes.
+- Contact the tailor through WhatsApp.
+
+Customers must never be able to access administrative pages, other customers' data, or private measurement records.
+
+### B. Owner / Administrator
+
+The owner has full administrative privileges.
+
+The owner must be able to:
+- Manage all orders.
+- Manage customer records through their associated orders.
+- Confirm reservation requests.
+- Manage appointments and schedules.
+- Enter customer measurements.
+- Determine and record final prices.
+- Record optional down payments.
+- Manage required materials.
+- Update sewing progress.
+- Manage payment records.
+- View order history.
+- View revenue reports.
+- Manage staff accounts.
+- Configure business information.
+
+### C. Staff
+
+Staff accounts are created by the owner.
+
+Staff can help manage daily operations, such as:
+- Viewing orders.
+- Checking order details.
+- Updating permitted order statuses.
+- Managing material preparation.
+- Viewing schedules.
+
+Sensitive functions, such as managing administrator accounts and changing system configuration, must remain restricted to the owner.
+
+Implement authentication and role-based access control for administrative users.
+
+---
+
+## 5. PUBLIC WEBSITE — CUSTOMER SIDE
+
+Create a professional public website with the following pages.
+
+### A. Homepage
+
+The homepage should contain:
+
+1. Business name: Bu Jamilah Jahit.
+2. A welcoming introduction.
+3. A short description of the tailoring business.
+4. Available sewing services.
+5. A simple explanation of how the reservation process works.
+6. A prominent "Reservasi Jahit" button.
+7. An "Lacak Pesanan" button.
+8. WhatsApp contact information.
+9. Business address and operating information.
+
+Business contact details, address, and other information must be configurable through the admin settings. Do not invent actual addresses or telephone numbers.
+
+### B. Services Page
+
+Display available services:
+- Baju
+- Celana
+- Seragam
+- Kebaya
+- Gamis
+- Permak Pakaian
+- Lainnya
+
+Do not display fixed sewing prices because the final price depends on clothing models, fabric, materials, and sewing complexity.
+
+Display a message explaining that final pricing will be determined after direct consultation with the tailor.
+
+### C. Reservation Form
+
+Create a simple, organized, mobile-friendly reservation form.
+
+Required customer information:
+- Customer name.
+- WhatsApp number.
+- Address.
+
+Order information:
+- Service category.
+- Clothing type.
+- Clothing model or design description.
+- Quantity.
+- Fabric information.
+- Fabric color.
+- Additional notes.
+- Optional reference image upload.
+
+Reservation information:
+- Requested consultation / visit date.
+- Requested consultation time.
+- Proposed pickup date.
+
+Important business rules:
+
+1. The customer only submits a reservation request.
+2. A submitted request is NOT automatically considered an approved order.
+3. The tailor must review and confirm the reservation.
+4. The requested visit date and time are proposals, not confirmed appointments.
+5. The tailor may suggest another date if the requested schedule is unsuitable.
+6. Customers may contact the tailor through WhatsApp for further consultation.
+7. Customers must not enter their own body measurements.
+8. Customers do not determine the final sewing price.
+9. Reference image uploads are optional, not mandatory.
+10. After submission, generate a unique order code.
+
+Display a clear confirmation message:
+
+"Reservasi berhasil dikirim. Silakan tunggu konfirmasi dari Bu Jamilah. Tanggal kunjungan dan pengambilan masih berupa permintaan dan belum dikonfirmasi."
+
+### D. Order Tracking Page
+
+Create a public order tracking page.
+
+Customers must enter:
+- WhatsApp number.
+- Unique order code.
+
+After successful verification, display only the corresponding order information.
+
+Display:
+- Order code.
+- Customer name.
+- Clothing type.
+- Model description.
+- Quantity.
+- Final price, if already determined.
+- Payment status.
+- Confirmed consultation schedule.
+- Confirmed pickup date.
+- Current sewing status.
+- Latest progress update.
+- Delay explanation, if applicable.
+
+Do not expose customer measurements or private administrative notes.
+
+Provide a WhatsApp contact button for additional questions.
+
+Include proper validation and basic protection against repeated tracking attempts.
+
+---
+
+## 6. ADMINISTRATIVE DASHBOARD
+
+Create a clean and easy-to-use administrative dashboard.
+
+The dashboard is the main page after an administrator logs in.
+
+The dashboard must show:
+
+### Summary Cards
+- Total new reservations.
+- Orders waiting for confirmation.
+- Orders currently in progress.
+- Orders ready for pickup.
+- Overdue orders.
+- Total received payments for the current month.
+
+### Main Dashboard Sections
+
+1. Today's Orders.
+2. Today's Confirmed Appointments.
+3. Currently Active Orders.
+4. Orders Ready for Pickup.
+5. Orders Nearing Their Deadlines.
+6. Recent Order Activity.
+
+Provide clear buttons for common actions.
+
+The owner must be able to understand the overall condition of the business within approximately one minute of opening the dashboard.
+
+Prioritize the most important information. Avoid excessive charts, complicated menus, or unnecessary statistics.
+
+---
+
+## 7. ORDER MANAGEMENT MODULE
+
+Create a complete order management module.
+
+### Order List
+
+Display orders in a responsive table or mobile-friendly cards.
+
+Show:
+- Order code.
+- Customer name.
+- Clothing type.
+- Quantity.
+- Order date.
+- Confirmed pickup date.
+- Current order status.
+- Payment status.
+
+Provide simple filters:
+- All orders.
+- New reservations.
+- Waiting for confirmation.
+- In progress.
+- Ready for pickup.
+- Picked up.
+- Cancelled.
+
+Provide a search function using order code, customer name, or WhatsApp number.
+
+### Order Detail Page
+
+Each order must have a detailed page containing the following sections:
+
+1. Customer Information.
+2. Order Information.
+3. Reservation and Appointment Information.
+4. Measurements.
+5. Material Requirements.
+6. Pricing and Payment.
+7. Sewing Progress.
+8. Order History.
+
+Allow the administrator to edit and update order information.
+
+Every important status change must be recorded in the order history.
+
+### Unique Order Code
+
+Generate an automatically unique order identifier.
+
+Example format:
+BJ-2026-00001
+
+Ensure that duplicate order codes are impossible.
+
+The order code must also be printable and usable as a physical identification label.
+
+---
+
+## 8. APPOINTMENT AND SCHEDULING MODULE
+
+This module is important because customers frequently arrive without appointments and multiple customers sometimes request the same time.
+
+Create a calendar-based scheduling system.
+
+Display:
+- Consultation schedules.
+- Measurement appointments.
+- Target completion dates.
+- Confirmed pickup schedules.
+
+Allow the administrator to:
+- View daily, weekly, and monthly calendars.
+- Review requested appointment dates.
+- Confirm requested dates.
+- Suggest alternative dates.
+- Change confirmed dates.
+- Add notes about schedule changes.
+
+Important scheduling rules:
+
+1. Customer-selected dates are only requests.
+2. The administrator has the final authority to confirm schedules.
+3. Show warnings when two confirmed appointments overlap.
+4. Do not automatically reject a reservation because another order exists on the same date.
+5. The tailor must decide whether the requested schedule is feasible based on the clothing model, workload, and available time.
+6. If an order's completion date changes, the administrator must enter a reason for the change.
+7. The customer must be able to see confirmed schedule changes and their explanations.
+
+Do not enforce a fixed daily order quota.
+
+The goal is to help the owner organize schedules, not to make business decisions automatically.
+
+---
+
+## 9. MEASUREMENT MANAGEMENT MODULE
+
+All body measurements must be entered manually by the tailor after the customer visits in person.
+
+Customers must NEVER enter their own measurements.
+
+Measurements must be associated with individual orders, not stored as one permanent measurement profile for each customer.
+
+Reason:
+Customer measurements may change over time, and different clothing types require different measurement details.
+
+Support common measurement fields:
+
+- Lingkar badan.
+- Lebar dada.
+- Lebar punggung.
+- Lingkar pinggang.
+- Panjang lengan.
+- Panjang baju.
+- Panjang rok / celana / gamis.
+- Lebar lengan.
+- Lebar ankle / celana.
+- Mistak.
+- Other custom measurements.
+
+Use flexible measurement entries so the tailor can add or remove fields depending on the clothing type and alteration requirements.
+
+Store measurement values, units (centimeters by default), and additional notes.
+
+For clothing alterations, allow custom notes describing what must be enlarged, reduced, or adjusted.
+
+Provide access to previous measurements from the customer's earlier orders.
+
+Do not automatically overwrite historical measurements.
+
+Keep measurement data private and accessible only to authorized administrators and staff.
+
+---
+
+## 10. PRICING AND PAYMENT MODULE
+
+The final sewing price is determined manually by the tailor after direct consultation.
+
+Do not implement automatic price calculation based on clothing type.
+
+The administrator must be able to enter:
+
+- Final sewing price.
+- Material costs or notes.
+- Optional down payment requirement.
+- Down payment amount.
+- Additional payment notes.
+
+### Payment Rules
+
+1. Payment is handled offline.
+2. The current accepted payment method is cash.
+3. Online payment gateways are not required.
+4. Down payment is optional and depends on the order.
+5. Full payment is generally made when the customer collects the garment.
+6. Some customers may collect their orders before completing payment.
+
+Allow multiple payment records for one order.
+
+Example:
+
+Final order price: Rp500,000.
+
+First payment:
+DP = Rp200,000.
+
+Second payment:
+Remaining payment = Rp300,000.
+
+The system must calculate:
+- Total order price.
+- Total payment received.
+- Remaining balance.
+- Payment status.
+
+Payment statuses:
+- Belum Bayar.
+- Pembayaran Sebagian / Sudah DP.
+- Lunas.
+
+Revenue reports must be calculated from actual recorded payments, not from the total value of all orders.
+
+### Revenue Reports
+
+Create:
+- Daily revenue.
+- Monthly revenue.
+- Yearly revenue.
+- Total payments received.
+- Outstanding payment balances.
+- Transaction history.
+
+Use Indonesian Rupiah formatting.
+
+Provide printable payment receipts or simple cash receipts for customers, organizations, and institutions when needed.
+
+---
+
+## 11. MATERIAL MANAGEMENT
+
+Create a simple material checklist for each order.
+
+The owner sometimes needs to purchase additional materials, accessories, buttons, zippers, lace, and other sewing supplies.
+
+The system must support:
+- Material name.
+- Quantity.
+- Unit.
+- Estimated cost (optional).
+- Purchase status.
+- Additional notes.
+
+Material statuses:
+- Belum Dibeli.
+- Sudah Dibeli.
+- Siap Digunakan.
+
+Display unfinished material requirements in the order detail page and dashboard where appropriate.
+
+The purpose is to prevent the tailor from forgetting to purchase necessary materials.
+
+Do not build a complicated warehouse or inventory management system.
+
+---
+
+## 12. SEWING PROGRESS AND ORDER STATUS
+
+Implement an order workflow that separates reservation processing from sewing progress.
+
+Recommended status sequence:
+
+### Reservation Stage
+
+1. Pesanan Masuk.
+2. Menunggu Konfirmasi.
+3. Perlu Diskusi.
+4. Jadwal Konsultasi Dikonfirmasi.
+5. Menunggu Konsultasi / Pengukuran.
+
+### Production Stage
+
+6. Pesanan Disetujui.
+7. Menunggu Pembelian Bahan.
+8. Pemrosesan Bahan.
+9. Penjahitan dan Pemasangan Aksesori.
+10. Packing.
+11. Selesai / Siap Diambil.
+12. Sudah Diambil.
+
+Additional status:
+- Dibatalkan.
+
+The administrator must be able to update order status manually.
+
+When a status changes:
+- Record the previous status.
+- Record the new status.
+- Record the update date and time.
+- Record the administrator responsible.
+- Allow an optional progress note.
+
+Customers must be able to see the relevant progress updates through the tracking page.
+
+If completion dates change, require the administrator to enter an explanation visible to the customer.
+
+Do not allow customers to directly change their order status.
+
+---
+
+## 13. ORDER LABEL PRINTING
+
+Create a printable label for each order.
+
+The printed label should contain:
+
+- Business name: Bu Jamilah Jahit.
+- Unique order code.
+- Customer name.
+- Clothing type.
+- Fabric/color information.
+- Quantity.
+- Final price, if available.
+- Confirmed pickup date.
+
+Use a compact, clean label format suitable for printing and attaching to a plastic bag or clothing package.
+
+This feature helps distinguish orders with similar clothing models or fabrics.
+
+---
+
+## 14. ORDER HISTORY
+
+Create a dedicated order history page.
+
+The administrator must be able to see:
+- Completed orders.
+- Picked-up orders.
+- Cancelled orders.
+- Previous customer details.
+- Previous measurements.
+- Previous prices.
+- Previous payment records.
+
+Provide filters by date and order status.
+
+Do not put historical records on the main dashboard. Keep the dashboard focused on current operations.
+
+---
+
+## 15. ADMINISTRATION AND BUSINESS SETTINGS
+
+Create a simple settings page where the owner can manage:
+
+- Business name.
+- Business description.
+- Business address.
+- WhatsApp number.
+- Operating information.
+- Public website introduction.
+
+Provide owner account management and staff account management.
+
+Allow the owner to activate or deactivate staff accounts.
+
+Use secure password hashing.
+
+Do not create public customer registration.
+
+---
+
+## 16. DATABASE DESIGN
+
+Design a properly normalized relational MySQL database.
+
+Create the necessary SQL database schema and relationships.
+
+At minimum, implement these tables:
+
+### 1. users
+Fields:
+- id
+- full_name
+- username
+- password_hash
+- role
+- is_active
+- created_at
+- updated_at
+
+### 2. customers
+Fields:
+- id
+- full_name
+- whatsapp_number
+- address
+- referral_source
+- created_at
+- updated_at
+
+### 3. orders
+Fields:
+- id
+- order_code
+- customer_id
+- service_type
+- clothing_type
+- model_description
+- quantity
+- fabric_description
+- fabric_color
+- fabric_provider
+- additional_notes
+- reference_image
+- requested_pickup_date
+- confirmed_pickup_date
+- expected_completion_date
+- final_price
+- dp_required
+- dp_amount
+- order_status
+- created_at
+- updated_at
+
+### 4. appointments
+Fields:
+- id
+- order_id
+- appointment_type
+- requested_date
+- requested_time
+- confirmed_date
+- confirmed_time
+- appointment_status
+- notes
+- created_at
+- updated_at
+
+Appointment types:
+- Consultation.
+- Measurement.
+- Pickup.
+
+### 5. order_measurements
+Fields:
+- id
+- order_id
+- measurement_name
+- measurement_value
+- measurement_unit
+- notes
+- created_at
+- updated_at
+
+### 6. order_materials
+Fields:
+- id
+- order_id
+- material_name
+- quantity
+- unit
+- estimated_cost
+- purchase_status
+- notes
+- created_at
+- updated_at
+
+### 7. order_status_history
+Fields:
+- id
+- order_id
+- previous_status
+- new_status
+- status_note
+- updated_by
+- created_at
+
+### 8. payments
+Fields:
+- id
+- order_id
+- payment_type
+- amount
+- payment_method
+- receipt_number
+- payment_date
+- notes
+- recorded_by
+- created_at
+
+### 9. business_settings
+Fields:
+- id
+- setting_key
+- setting_value
+- updated_at
+
+You may add additional supporting tables when necessary, but avoid unnecessary complexity.
+
+### DATABASE REQUIREMENTS
+
+- Use primary keys and foreign keys.
+- Apply proper indexes to frequently searched fields.
+- Use appropriate DECIMAL types for financial values.
+- Use DATE and TIME types for appointment information.
+- Use DATETIME or TIMESTAMP for transaction history.
+- Use proper character encoding such as utf8mb4.
+- Implement ON DELETE behavior carefully to prevent accidental loss of important order history.
+- Use transactions for important multi-table operations.
+- Store measurement data per order.
+- Ensure that multiple payments can belong to one order.
+- Make order codes unique.
+- Do not store multiple unrelated data values inside one database column.
+
+Create:
+1. Complete SQL schema.
+2. Database connection configuration.
+3. Initial owner account setup method.
+4. Sample data for development and testing.
+5. Database relationship documentation.
+
+The initial owner password must be created securely using PHP password_hash(), not stored as plaintext.
+
+---
+
+## 17. USER INTERFACE AND DESIGN GUIDELINES
+
+The application must look like a professional, modern, clean, and trustworthy small-business management system.
+
+### Design Direction
+
+Style:
+- Minimalist.
+- Modern.
+- Clean.
+- Professional.
+- Warm and welcoming.
+- Easy for non-technical users.
+
+Use a visually consistent color palette inspired by a professional tailoring brand.
+
+Suggested direction:
+- Warm off-white backgrounds.
+- Dark charcoal text.
+- Muted beige or soft brown accents.
+- A subtle terracotta accent for important actions.
+
+Do not make the website overly colorful or decorative.
+
+### Administrative Interface
+
+Prioritize mobile-first design.
+
+The owner mainly uses a smartphone, so the admin dashboard must work properly on small screens.
+
+Use:
+- Clear navigation.
+- Large readable text.
+- Well-spaced buttons.
+- Simple forms.
+- Clear status badges.
+- Easy-to-understand labels.
+- Responsive cards and tables.
+
+Administrative navigation should be simple:
+
+1. Dashboard.
+2. Pesanan.
+3. Kalender.
+4. Riwayat.
+5. Pembayaran / Pendapatan.
+6. Pengaturan.
+
+Do not create excessive menu items.
+
+### Customer Interface
+
+The public website should also be mobile-first.
+
+Reservation forms must be organized into short sections.
+
+Use clear Indonesian language rather than technical terminology.
+
+Every button must have a meaningful action.
+
+All interface text must use Bahasa Indonesia.
+
+Format dates consistently in Indonesian style and currency in Rupiah.
+
+Use Asia/Makassar as the application timezone.
+
+---
+
+## 18. SECURITY AND VALIDATION
+
+Implement practical application security.
+
+Requirements:
+
+- Use PDO prepared statements.
+- Use password_hash() and password_verify().
+- Implement secure PHP sessions.
+- Regenerate session IDs after login.
+- Apply CSRF protection to state-changing forms.
+- Escape user-generated content to prevent XSS.
+- Validate all server-side inputs.
+- Validate uploaded images by MIME type and allowed extensions.
+- Set reasonable upload size limits.
+- Generate random file names for uploads.
+- Prevent direct access to sensitive files.
+- Restrict administrative pages based on user roles.
+- Protect customer tracking information.
+- Never expose database credentials publicly.
+
+Do not rely only on JavaScript validation.
+
+---
+
+## 19. WHATSAPP INTEGRATION
+
+Do not claim that the system sends automatic WhatsApp messages unless a real WhatsApp Business API integration is implemented with valid credentials.
+
+For this version, implement click-to-WhatsApp functionality.
+
+Examples:
+
+- Contact the tailor from the homepage.
+- Contact the tailor from a reservation confirmation page.
+- Contact the customer from the admin order detail page.
+- Prepare a WhatsApp message containing the order code and relevant information.
+
+Use properly encoded WhatsApp URLs.
+
+---
+
+## 20. PROJECT STRUCTURE AND DELIVERABLES
+
+Create a complete and maintainable project structure.
+
+For example:
+
+bu-jamilah-jahit/
+- config/
+- controllers/
+- models/
+- views/
+- includes/
+- public/
+- assets/
+- uploads/
+- database/
+- README.md
+- index.php
+
+You may improve this structure if necessary.
+
+Deliver the following:
+
+1. Complete frontend implementation.
+2. Complete PHP backend.
+3. Complete MySQL database schema.
+4. All database relationships.
+5. Authentication and authorization.
+6. Customer reservation workflow.
+7. Order management.
+8. Calendar and scheduling.
+9. Measurement management.
+10. Material checklist.
+11. Sewing progress management.
+12. Payment recording.
+13. Revenue reports.
+14. Printable order labels.
+15. Printable receipts.
+16. Responsive mobile interface.
+17. Sample development data.
+18. Installation instructions.
+19. README documentation.
+
+The application must not be a visual-only prototype.
+
+Every form, action button, table operation, filter, navigation item, and administrative feature must actually work.
+
+Avoid hardcoded sample information in the main operational interface. Connect dynamic data to MySQL.
+
+---
+
+## 21. TESTING AND ACCEPTANCE CRITERIA
+
+Before declaring the project complete, verify these scenarios:
+
+### Scenario 1: Customer Reservation
+A customer opens the website, submits a reservation, and receives a unique order code.
+
+The reservation appears in the administrator dashboard with a pending confirmation status.
+
+### Scenario 2: Schedule Confirmation
+The owner reviews the requested visit date, confirms it, or suggests an alternative date.
+
+The customer can see the updated schedule.
+
+### Scenario 3: Consultation and Measurements
+The customer visits the tailor.
+
+The owner enters the clothing specifications and measurements.
+
+The measurement data is saved and associated with the correct order.
+
+### Scenario 4: Price and Down Payment
+The owner enters the final price after consultation.
+
+The owner records an optional down payment.
+
+The customer's tracking page displays the final price and payment status when available.
+
+### Scenario 5: Material Preparation
+The owner adds required materials and updates their purchase status.
+
+Unpurchased materials remain visible as pending requirements.
+
+### Scenario 6: Sewing Progress
+The owner updates the order status from material preparation to sewing, packing, and ready for pickup.
+
+The customer can see these updates on the tracking page.
+
+### Scenario 7: Schedule Changes
+The owner changes an expected completion date and provides a reason.
+
+The updated date and reason appear on the customer's tracking page.
+
+### Scenario 8: Pickup and Payment
+The customer collects the garment.
+
+The owner records the final payment.
+
+The system updates the payment balance and order status correctly.
+
+### Scenario 9: Revenue Report
+The dashboard calculates revenue based on actual payment records, including partial payments.
+
+### Scenario 10: Historical Measurements
+The owner opens a returning customer's new order and can review previous order measurements without overwriting historical records.
+
+### Scenario 11: Multiple Users
+The owner can create a staff account.
+
+The staff member can access permitted operational features but cannot access restricted owner functions.
+
+### Scenario 12: Mobile Responsiveness
+Verify that the public website, reservation form, tracking page, and administrative dashboard work properly on smartphone, tablet, and desktop screens.
+
+---
+
+## 22. FINAL DEVELOPMENT INSTRUCTIONS
+
+Follow these instructions strictly:
+
+1. Analyze the requirements before writing code.
+2. Plan the database architecture and business workflow.
+3. Ensure that the database structure supports all requested features.
+4. Develop the complete backend and frontend.
+5. Connect all interfaces to the actual MySQL database.
+6. Verify that all features work together.
+7. Fix errors and inconsistent implementations.
+8. Do not create dummy buttons.
+9. Do not omit required files.
+10. Do not replace functional features with static mockup data.
+11. Do not simplify the business workflow by removing essential requirements.
+12. Do not add complicated features that are not necessary for this tailoring business.
+
+If the full project is too large for one response, divide the implementation into logically organized stages while preserving the same architecture.
+
+When delivering code in multiple responses:
+- Clearly identify every file.
+- Provide its exact file path.
+- Provide the complete code for that file.
+- Maintain consistency with previously generated files.
+- Never replace required implementation with pseudocode or "add your code here" placeholders.
+- Keep a checklist of completed and remaining project components.
+
+At the end, provide clear step-by-step instructions for:
+1. Installing XAMPP.
+2. Creating the MySQL database.
+3. Importing the SQL file using phpMyAdmin.
+4. Configuring the database connection.
+5. Running the application locally.
+6. Creating the initial owner account.
+7. Testing the complete customer and administrator workflows.
+
+**FINAL GOAL:**
+
+Build a complete, functional, secure, and easy-to-use digital sewing reservation and management system for Bu Jamilah Jahit.
+
+The application must genuinely help the owner organize orders, appointments, measurements, materials, sewing progress, and payments while allowing customers to make reservations and track their orders without creating an account.
+
+The system must adapt to the existing tailoring business, not force the business to adapt to an unnecessarily complicated application.

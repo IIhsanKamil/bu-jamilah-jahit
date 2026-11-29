@@ -1,0 +1,590 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingKey(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'ihsankamil332@gmail.com';
+    }
+
+    function hasStaffDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staff_users/$(request.auth.uid));
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staff_users/$(request.auth.uid)).data;
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || (
+        isVerifiedUser() &&
+        hasStaffDoc() &&
+        staffDoc().isActive == true &&
+        staffDoc().role == 'owner'
+      );
+    }
+
+    function isActiveStaff() {
+      return isSignedIn() &&
+        hasStaffDoc() &&
+        staffDoc().isActive == true &&
+        (staffDoc().role == 'staff' || staffDoc().role == 'owner');
+    }
+
+    function isStaffOrOwner() {
+      return isOwner() || isActiveStaff();
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidServiceType(val) {
+      return val in ['Baju', 'Celana', 'Seragam', 'Kebaya', 'Gamis', 'Permak Pakaian', 'Lainnya'];
+    }
+
+    function isValidFabricProvider(val) {
+      return val in ['Pelanggan', 'Penjahit', 'Diskusi Saat Konsultasi'];
+    }
+
+    function isValidPaymentStatus(val) {
+      return val in ['Belum Bayar', 'Pembayaran Sebagian / Sudah DP', 'Lunas'];
+    }
+
+    function isValidOrderStatus(val) {
+      return val in [
+        'Pesanan Masuk',
+        'Menunggu Konfirmasi',
+        'Perlu Diskusi',
+        'Jadwal Konsultasi Dikonfirmasi',
+        'Menunggu Konsultasi / Pengukuran',
+        'Pesanan Disetujui',
+        'Persiapan Bahan',
+        'Pemrosesan Bahan',
+        'Penjahitan dan Pemasangan Aksesori',
+        'Packing',
+        'Selesai / Siap Diambil',
+        'Sudah Diambil',
+        'Dibatalkan'
+      ];
+    }
+
+    function isTerminalOrderStatus(val) {
+      return val in ['Sudah Diambil', 'Dibatalkan'];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidBusinessSettings(data) {
+      return data.keys().hasAll([
+          'businessName', 'welcomeTitle', 'welcomeSubtitle', 'description',
+          'address', 'whatsappNumber', 'operatingHours', 'sinceYear', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'businessName', 'welcomeTitle', 'welcomeSubtitle', 'description',
+          'address', 'whatsappNumber', 'operatingHours', 'sinceYear', 'updatedAt'
+        ]) &&
+        isValidString(data.businessName, 1, 120) &&
+        isValidString(data.welcomeTitle, 1, 200) &&
+        isValidString(data.welcomeSubtitle, 0, 500) &&
+        isValidString(data.description, 0, 1000) &&
+        isValidString(data.address, 0, 400) &&
+        isValidString(data.whatsappNumber, 0, 30) &&
+        isValidString(data.operatingHours, 0, 200) &&
+        isValidString(data.sinceYear, 0, 10) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['year', 'lastSeq', 'updatedAt']) &&
+        data.keys().hasOnly(['year', 'lastSeq', 'updatedAt']) &&
+        data.year is int && data.year >= 2024 && data.year <= 2100 &&
+        data.lastSeq is int && data.lastSeq >= 1 && data.lastSeq <= 99999 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidString(data.fullName, 1, 120) &&
+        isValidString(data.email, 3, 160) &&
+        (data.role in ['owner', 'staff']) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll(['email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidString(data.email, 3, 160) &&
+        isValidString(data.fullName, 1, 120) &&
+        (data.role in ['owner', 'staff']) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'trackingKey', 'customerKey', 'customerName', 'whatsappNumber',
+          'address', 'referralSource', 'serviceType', 'clothingType', 'modelDescription',
+          'quantity', 'fabricDescription', 'fabricColor', 'fabricProvider', 'additionalNotes',
+          'hasReferenceImage', 'requestedConsultationDate', 'requestedConsultationTime',
+          'requestedPickupDate', 'confirmedConsultationDate', 'confirmedConsultationTime',
+          'confirmedPickupDate', 'expectedCompletionDate', 'scheduleChangeReason',
+          'finalPrice', 'totalPaid', 'paymentStatus', 'paymentNotes', 'orderStatus',
+          'latestProgressNote', 'privateAdminNotes', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'trackingKey', 'customerKey', 'customerName', 'whatsappNumber',
+          'address', 'referralSource', 'serviceType', 'clothingType', 'modelDescription',
+          'quantity', 'fabricDescription', 'fabricColor', 'fabricProvider', 'additionalNotes',
+          'hasReferenceImage', 'requestedConsultationDate', 'requestedConsultationTime',
+          'requestedPickupDate', 'confirmedConsultationDate', 'confirmedConsultationTime',
+          'confirmedPickupDate', 'expectedCompletionDate', 'scheduleChangeReason',
+          'finalPrice', 'totalPaid', 'paymentStatus', 'paymentNotes', 'orderStatus',
+          'latestProgressNote', 'privateAdminNotes', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.orderCode, 5, 30) && data.orderCode.matches('^BJ-[0-9]{4}-[0-9]{5}$') &&
+        isValidTrackingKey(data.trackingKey) &&
+        isValidString(data.customerKey, 8, 25) && data.customerKey.matches('^[0-9]+$') &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.whatsappNumber, 8, 30) &&
+        isValidString(data.address, 1, 400) &&
+        isValidString(data.referralSource, 0, 120) &&
+        isValidServiceType(data.serviceType) &&
+        isValidString(data.clothingType, 1, 120) &&
+        isValidString(data.modelDescription, 1, 1000) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 500 &&
+        isValidString(data.fabricDescription, 0, 400) &&
+        isValidString(data.fabricColor, 0, 120) &&
+        isValidFabricProvider(data.fabricProvider) &&
+        isValidString(data.additionalNotes, 0, 1000) &&
+        data.hasReferenceImage is bool &&
+        isValidString(data.requestedConsultationDate, 0, 20) &&
+        isValidString(data.requestedConsultationTime, 0, 20) &&
+        isValidString(data.requestedPickupDate, 0, 20) &&
+        isValidString(data.confirmedConsultationDate, 0, 20) &&
+        isValidString(data.confirmedConsultationTime, 0, 20) &&
+        isValidString(data.confirmedPickupDate, 0, 20) &&
+        isValidString(data.expectedCompletionDate, 0, 20) &&
+        isValidString(data.scheduleChangeReason, 0, 500) &&
+        (data.finalPrice == null || (data.finalPrice is number && data.finalPrice >= 0 && data.finalPrice <= 1000000000)) &&
+        data.totalPaid is number && data.totalPaid >= 0 && data.totalPaid <= 1000000000 &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        isValidString(data.paymentNotes, 0, 500) &&
+        isValidOrderStatus(data.orderStatus) &&
+        isValidString(data.latestProgressNote, 0, 500) &&
+        isValidString(data.privateAdminNotes, 0, 1000) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttachment(data) {
+      return data.keys().hasAll(['dataUrl', 'mimeType', 'createdAt']) &&
+        data.keys().hasOnly(['dataUrl', 'mimeType', 'createdAt']) &&
+        isValidString(data.dataUrl, 20, 200000) &&
+        isValidString(data.mimeType, 5, 40) &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'customerName', 'clothingType', 'appointmentType',
+          'requestedDate', 'requestedTime', 'confirmedDate', 'confirmedTime',
+          'appointmentStatus', 'notes', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderCode', 'customerName', 'clothingType', 'appointmentType',
+          'requestedDate', 'requestedTime', 'confirmedDate', 'confirmedTime',
+          'appointmentStatus', 'notes', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidString(data.orderCode, 5, 30) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.clothingType, 1, 120) &&
+        (data.appointmentType in ['Konsultasi', 'Pengukuran', 'Pengambilan']) &&
+        isValidString(data.requestedDate, 0, 20) &&
+        isValidString(data.requestedTime, 0, 20) &&
+        isValidString(data.confirmedDate, 0, 20) &&
+        isValidString(data.confirmedTime, 0, 20) &&
+        (data.appointmentStatus in ['Menunggu Konfirmasi', 'Dikonfirmasi', 'Usulan Alternatif', 'Selesai', 'Dibatalkan']) &&
+        isValidString(data.notes, 0, 500) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMeasurement(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'customerKey', 'clothingType',
+          'measurementName', 'measurementValue', 'measurementUnit', 'notes',
+          'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderCode', 'customerKey', 'clothingType',
+          'measurementName', 'measurementValue', 'measurementUnit', 'notes',
+          'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidString(data.orderCode, 5, 30) &&
+        isValidString(data.customerKey, 8, 25) &&
+        isValidString(data.clothingType, 1, 120) &&
+        isValidString(data.measurementName, 1, 100) &&
+        isValidString(data.measurementValue, 1, 40) &&
+        isValidString(data.measurementUnit, 1, 20) &&
+        isValidString(data.notes, 0, 300) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistory(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'previousStatus', 'newStatus',
+          'statusNote', 'updatedByName', 'updatedByUid', 'isSample', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderCode', 'previousStatus', 'newStatus',
+          'statusNote', 'updatedByName', 'updatedByUid', 'isSample', 'createdAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidString(data.orderCode, 5, 30) &&
+        isValidString(data.previousStatus, 0, 80) &&
+        isValidOrderStatus(data.newStatus) &&
+        isValidString(data.statusNote, 0, 500) &&
+        isValidString(data.updatedByName, 1, 120) &&
+        isValidString(data.updatedByUid, 1, 128) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'customerName', 'paymentType', 'amount',
+          'paymentMethod', 'receiptNumber', 'paymentDate', 'notes',
+          'recordedByName', 'recordedByUid', 'isSample', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderCode', 'customerName', 'paymentType', 'amount',
+          'paymentMethod', 'receiptNumber', 'paymentDate', 'notes',
+          'recordedByName', 'recordedByUid', 'isSample', 'createdAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidString(data.orderCode, 5, 30) &&
+        isValidString(data.customerName, 1, 120) &&
+        (data.paymentType in ['DP', 'Pembayaran Sebagian', 'Pelunasan']) &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+        data.paymentMethod == 'Tunai' &&
+        isValidString(data.receiptNumber, 5, 40) &&
+        isValidString(data.paymentDate, 8, 20) &&
+        isValidString(data.notes, 0, 400) &&
+        isValidString(data.recordedByName, 1, 120) &&
+        isValidString(data.recordedByUid, 1, 128) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicTracking(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'customerName', 'serviceType', 'clothingType',
+          'modelDescription', 'quantity', 'finalPrice', 'totalPaid', 'paymentStatus',
+          'requestedConsultationDate', 'requestedConsultationTime',
+          'confirmedConsultationDate', 'confirmedConsultationTime',
+          'requestedPickupDate', 'confirmedPickupDate', 'expectedCompletionDate',
+          'scheduleChangeReason', 'orderStatus', 'latestProgressNote', 'isSample', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderCode', 'customerName', 'serviceType', 'clothingType',
+          'modelDescription', 'quantity', 'finalPrice', 'totalPaid', 'paymentStatus',
+          'requestedConsultationDate', 'requestedConsultationTime',
+          'confirmedConsultationDate', 'confirmedConsultationTime',
+          'requestedPickupDate', 'confirmedPickupDate', 'expectedCompletionDate',
+          'scheduleChangeReason', 'orderStatus', 'latestProgressNote', 'isSample', 'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidString(data.orderCode, 5, 30) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidServiceType(data.serviceType) &&
+        isValidString(data.clothingType, 1, 120) &&
+        isValidString(data.modelDescription, 1, 1000) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 500 &&
+        (data.finalPrice == null || (data.finalPrice is number && data.finalPrice >= 0 && data.finalPrice <= 1000000000)) &&
+        data.totalPaid is number && data.totalPaid >= 0 && data.totalPaid <= 1000000000 &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        isValidString(data.requestedConsultationDate, 0, 20) &&
+        isValidString(data.requestedConsultationTime, 0, 20) &&
+        isValidString(data.confirmedConsultationDate, 0, 20) &&
+        isValidString(data.confirmedConsultationTime, 0, 20) &&
+        isValidString(data.requestedPickupDate, 0, 20) &&
+        isValidString(data.confirmedPickupDate, 0, 20) &&
+        isValidString(data.expectedCompletionDate, 0, 20) &&
+        isValidString(data.scheduleChangeReason, 0, 500) &&
+        isValidOrderStatus(data.orderStatus) &&
+        isValidString(data.latestProgressNote, 0, 500) &&
+        data.isSample is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /business_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isValidId(settingId) &&
+        isValidBusinessSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId);
+      allow list: if false;
+      allow create: if isValidId(counterId) &&
+        isValidCounter(incoming()) &&
+        incoming().lastSeq == 1 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(counterId) &&
+        isValidCounter(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().year == existing().year &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastSeq', 'updatedAt']) &&
+        (incoming().lastSeq == existing().lastSeq + 1 || isOwner());
+      allow delete: if false;
+    }
+
+    match /staff_users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      allow create: if isValidId(uid) &&
+        isValidStaffUser(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isOwner() ||
+          (isBootstrappedOwner() && request.auth.uid == uid && incoming().role == 'owner' && incoming().isActive == true) ||
+          (
+            isVerifiedUser() &&
+            request.auth.uid == uid &&
+            request.auth.token.email is string &&
+            incoming().email == request.auth.token.email.lower() &&
+            exists(/databases/$(database)/documents/staff_invites/$(request.auth.token.email.lower().replace('[^a-z0-9]', '_'))) &&
+            get(/databases/$(database)/documents/staff_invites/$(request.auth.token.email.lower().replace('[^a-z0-9]', '_'))).data.isActive == true &&
+            incoming().role == get(/databases/$(database)/documents/staff_invites/$(request.auth.token.email.lower().replace('[^a-z0-9]', '_'))).data.role &&
+            incoming().isActive == true
+          )
+        );
+      allow update: if isValidId(uid) &&
+        isValidStaffUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow delete: if isValidId(uid) && isOwner() && request.auth.uid != uid;
+    }
+
+    match /staff_invites/{emailKey} {
+      allow get: if isValidId(emailKey) && isVerifiedUser() && (
+        isOwner() ||
+        (request.auth.token.email is string && request.auth.token.email.lower().replace('[^a-z0-9]', '_') == emailKey)
+      );
+      allow list: if isOwner();
+      allow create: if isValidId(emailKey) &&
+        isValidStaffInvite(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow update: if isValidId(emailKey) &&
+        isValidStaffInvite(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow delete: if isValidId(emailKey) && isOwner();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner();
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isOwner() ||
+          (
+            incoming().orderStatus == 'Pesanan Masuk' &&
+            incoming().finalPrice == null &&
+            incoming().totalPaid == 0 &&
+            incoming().paymentStatus == 'Belum Bayar' &&
+            incoming().confirmedConsultationDate == '' &&
+            incoming().confirmedConsultationTime == '' &&
+            incoming().confirmedPickupDate == '' &&
+            incoming().expectedCompletionDate == '' &&
+            incoming().scheduleChangeReason == '' &&
+            incoming().privateAdminNotes == '' &&
+            incoming().isSample == false
+          )
+        );
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isOwner() ||
+          (
+            isActiveStaff() &&
+            !isTerminalOrderStatus(existing().orderStatus) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'latestProgressNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isOwner();
+
+      match /attachments/{attachmentId} {
+        allow get: if isValidId(orderId) && isValidId(attachmentId) && isStaffOrOwner();
+        allow list: if false;
+        allow create: if isValidId(orderId) &&
+          isValidId(attachmentId) &&
+          isValidAttachment(incoming()) &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/orders/$(orderId));
+        allow update: if false;
+        allow delete: if isValidId(orderId) && isValidId(attachmentId) && isOwner();
+      }
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner();
+      allow create: if isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) && (
+          isOwner() ||
+          (
+            incoming().appointmentType == 'Konsultasi' &&
+            incoming().appointmentStatus == 'Menunggu Konfirmasi' &&
+            incoming().confirmedDate == '' &&
+            incoming().confirmedTime == '' &&
+            incoming().isSample == false
+          )
+        );
+      allow update: if isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow delete: if isValidId(appointmentId) && isOwner();
+    }
+
+    match /order_measurements/{measurementId} {
+      allow get: if isValidId(measurementId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner();
+      allow create: if isValidId(measurementId) &&
+        isValidMeasurement(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        isOwner();
+      allow update: if isValidId(measurementId) &&
+        isValidMeasurement(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner();
+      allow delete: if isValidId(measurementId) && isOwner();
+    }
+
+    match /order_status_history/{historyId} {
+      allow get: if isValidId(historyId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner();
+      allow create: if isValidId(historyId) &&
+        isValidStatusHistory(incoming()) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) && (
+          (isStaffOrOwner() && incoming().updatedByUid == request.auth.uid) ||
+          (incoming().newStatus == 'Pesanan Masuk' && incoming().updatedByUid == 'public' && incoming().isSample == false)
+        );
+      allow update: if false;
+      allow delete: if isValidId(historyId) && isOwner();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(paymentId) &&
+        isValidPayment(incoming()) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        isOwner() &&
+        incoming().recordedByUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isOwner();
+    }
+
+    match /public_tracking/{trackingKey} {
+      allow get: if isValidTrackingKey(trackingKey);
+      allow list: if false;
+      allow create: if isValidTrackingKey(trackingKey) &&
+        isValidPublicTracking(incoming()) &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) && (
+          isOwner() ||
+          (
+            incoming().orderStatus == 'Pesanan Masuk' &&
+            incoming().finalPrice == null &&
+            incoming().totalPaid == 0 &&
+            incoming().paymentStatus == 'Belum Bayar' &&
+            incoming().isSample == false
+          )
+        );
+      allow update: if isValidTrackingKey(trackingKey) &&
+        isValidPublicTracking(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().updatedAt == request.time && (
+          isOwner() ||
+          (
+            isActiveStaff() &&
+            !isTerminalOrderStatus(existing().orderStatus) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'latestProgressNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidTrackingKey(trackingKey) && isOwner();
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Konfigurasi profil usaha publik Bu Jamilah Jahit yang dikelola pemilik.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 120 },
+        "welcomeTitle": { "type": "string", "maxLength": 200 },
+        "welcomeSubtitle": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "address": { "type": "string", "maxLength": 400 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "operatingHours": { "type": "string", "maxLength": 200 },
+        "sinceYear": { "type": "string", "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "welcomeTitle", "welcomeSubtitle", "description", "address", "whatsappNumber", "operatingHours", "sinceYear", "updatedAt"]
+    },
+    "Counter": {
+      "title": "Counter",
+      "description": "Penghitung atomik tahunan untuk kode pesanan unik BJ-YYYY-XXXXX dan nomor kwitansi.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "number" },
+        "lastSeq": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "lastSeq", "updatedAt"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Akun administratif Pemilik (owner) dan Staf (staff).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Undangan otorisasi staf berbasis email untuk login Google atau Email/Kata Sandi.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "fullName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Data utama pesanan jahit dan informasi pelanggan (privat untuk Pemilik dan Staf).",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 30, "pattern": "^BJ-[0-9]{4}-[0-9]{5}$" },
+        "trackingKey": { "type": "string", "maxLength": 128, "pattern": "^[a-f0-9]{64}$" },
+        "customerKey": { "type": "string", "maxLength": 64, "pattern": "^[0-9]{8,20}$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 400 },
+        "referralSource": { "type": "string", "maxLength": 120 },
+        "serviceType": { "type": "string", "enum": ["Baju", "Celana", "Seragam", "Kebaya", "Gamis", "Permak Pakaian", "Lainnya"] },
+        "clothingType": { "type": "string", "maxLength": 120 },
+        "modelDescription": { "type": "string", "maxLength": 1000 },
+        "quantity": { "type": "number" },
+        "fabricDescription": { "type": "string", "maxLength": 400 },
+        "fabricColor": { "type": "string", "maxLength": 120 },
+        "fabricProvider": { "type": "string", "enum": ["Pelanggan", "Penjahit", "Diskusi Saat Konsultasi"] },
+        "additionalNotes": { "type": "string", "maxLength": 1000 },
+        "hasReferenceImage": { "type": "boolean" },
+        "requestedConsultationDate": { "type": "string", "maxLength": 20 },
+        "requestedConsultationTime": { "type": "string", "maxLength": 20 },
+        "requestedPickupDate": { "type": "string", "maxLength": 20 },
+        "confirmedConsultationDate": { "type": "string", "maxLength": 20 },
+        "confirmedConsultationTime": { "type": "string", "maxLength": 20 },
+        "confirmedPickupDate": { "type": "string", "maxLength": 20 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 20 },
+        "scheduleChangeReason": { "type": "string", "maxLength": 500 },
+        "finalPrice": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Belum Bayar", "Pembayaran Sebagian / Sudah DP", "Lunas"] },
+        "paymentNotes": { "type": "string", "maxLength": 500 },
+        "orderStatus": {
+          "type": "string",
+          "enum": [
+            "Pesanan Masuk",
+            "Menunggu Konfirmasi",
+            "Perlu Diskusi",
+            "Jadwal Konsultasi Dikonfirmasi",
+            "Menunggu Konsultasi / Pengukuran",
+            "Pesanan Disetujui",
+            "Persiapan Bahan",
+            "Pemrosesan Bahan",
+            "Penjahitan dan Pemasangan Aksesori",
+            "Packing",
+            "Selesai / Siap Diambil",
+            "Sudah Diambil",
+            "Dibatalkan"
+          ]
+        },
+        "latestProgressNote": { "type": "string", "maxLength": 500 },
+        "privateAdminNotes": { "type": "string", "maxLength": 1000 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode",
+        "trackingKey",
+        "customerKey",
+        "customerName",
+        "whatsappNumber",
+        "address",
+        "referralSource",
+        "serviceType",
+        "clothingType",
+        "modelDescription",
+        "quantity",
+        "fabricDescription",
+        "fabricColor",
+        "fabricProvider",
+        "additionalNotes",
+        "hasReferenceImage",
+        "requestedConsultationDate",
+        "requestedConsultationTime",
+        "requestedPickupDate",
+        "confirmedConsultationDate",
+        "confirmedConsultationTime",
+        "confirmedPickupDate",
+        "expectedCompletionDate",
+        "scheduleChangeReason",
+        "totalPaid",
+        "paymentStatus",
+        "paymentNotes",
+        "orderStatus",
+        "latestProgressNote",
+        "privateAdminNotes",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderAttachment": {
+      "title": "OrderAttachment",
+      "description": "Lampiran foto referensi pakaian terkompresi (opsional).",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string", "maxLength": 200000 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataUrl", "mimeType", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Jadwal konsultasi, pengukuran, atau pengambilan pakaian.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "clothingType": { "type": "string", "maxLength": 120 },
+        "appointmentType": { "type": "string", "enum": ["Konsultasi", "Pengukuran", "Pengambilan"] },
+        "requestedDate": { "type": "string", "maxLength": 20 },
+        "requestedTime": { "type": "string", "maxLength": 20 },
+        "confirmedDate": { "type": "string", "maxLength": 20 },
+        "confirmedTime": { "type": "string", "maxLength": 20 },
+        "appointmentStatus": { "type": "string", "enum": ["Menunggu Konfirmasi", "Dikonfirmasi", "Usulan Alternatif", "Selesai", "Dibatalkan"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderCode", "customerName", "clothingType", "appointmentType", "requestedDate", "requestedTime", "confirmedDate", "confirmedTime", "appointmentStatus", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "OrderMeasurement": {
+      "title": "OrderMeasurement",
+      "description": "Catatan ukuran pakaian per pesanan (privat, tidak menimpa pesanan lama).",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "customerKey": { "type": "string", "maxLength": 64 },
+        "clothingType": { "type": "string", "maxLength": 120 },
+        "measurementName": { "type": "string", "maxLength": 100 },
+        "measurementValue": { "type": "string", "maxLength": 40 },
+        "measurementUnit": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderCode", "customerKey", "clothingType", "measurementName", "measurementValue", "measurementUnit", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "OrderStatusHistory": {
+      "title": "OrderStatusHistory",
+      "description": "Riwayat perubahan status pesanan untuk audit operasional.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "previousStatus": { "type": "string", "maxLength": 80 },
+        "newStatus": { "type": "string", "maxLength": 80 },
+        "statusNote": { "type": "string", "maxLength": 500 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderCode", "previousStatus", "newStatus", "statusNote", "updatedByName", "updatedByUid", "isSample", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Catatan pembayaran tunai opsional (DP, pembayaran sebagian, pelunasan).",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "paymentType": { "type": "string", "enum": ["DP", "Pembayaran Sebagian", "Pelunasan"] },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Tunai"] },
+        "receiptNumber": { "type": "string", "maxLength": 40 },
+        "paymentDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderCode", "customerName", "paymentType", "amount", "paymentMethod", "receiptNumber", "paymentDate", "notes", "recordedByName", "recordedByUid", "isSample", "createdAt"]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "Proyeksi aman untuk halaman Lacak Pesanan publik tanpa ekspos PII atau ukuran.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "serviceType": { "type": "string", "maxLength": 60 },
+        "clothingType": { "type": "string", "maxLength": 120 },
+        "modelDescription": { "type": "string", "maxLength": 1000 },
+        "quantity": { "type": "number" },
+        "finalPrice": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "paymentStatus": { "type": "string", "maxLength": 60 },
+        "requestedConsultationDate": { "type": "string", "maxLength": 20 },
+        "requestedConsultationTime": { "type": "string", "maxLength": 20 },
+        "confirmedConsultationDate": { "type": "string", "maxLength": 20 },
+        "confirmedConsultationTime": { "type": "string", "maxLength": 20 },
+        "requestedPickupDate": { "type": "string", "maxLength": 20 },
+        "confirmedPickupDate": { "type": "string", "maxLength": 20 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 20 },
+        "scheduleChangeReason": { "type": "string", "maxLength": 500 },
+        "orderStatus": { "type": "string", "maxLength": 80 },
+        "latestProgressNote": { "type": "string", "maxLength": 500 },
+        "isSample": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "orderCode",
+        "customerName",
+        "serviceType",
+        "clothingType",
+        "modelDescription",
+        "quantity",
+        "totalPaid",
+        "paymentStatus",
+        "requestedConsultationDate",
+        "requestedConsultationTime",
+        "confirmedConsultationDate",
+        "confirmedConsultationTime",
+        "requestedPickupDate",
+        "confirmedPickupDate",
+        "expectedCompletionDate",
+        "scheduleChangeReason",
+        "orderStatus",
+        "latestProgressNote",
+        "isSample",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/business_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Pengaturan profil usaha publik (dokumen utama: profile)."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/Counter" },
+      "description": "Counter atomik untuk kode pesanan unik tahunan."
+    },
+    "/staff_users/{uid}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Daftar akun Pemilik dan Staf."
+    },
+    "/staff_invites/{emailKey}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Undangan otorisasi staf berbasis kunci email."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Data privat pesanan jahit (hanya dibaca Pemilik & Staf aktif)."
+    },
+    "/orders/{orderId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/OrderAttachment" },
+      "description": "Foto referensi pakaian terkompresi untuk pesanan."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Jadwal konsultasi, pengukuran, dan pengambilan."
+    },
+    "/order_measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/OrderMeasurement" },
+      "description": "Ukuran pakaian per pesanan."
+    },
+    "/order_status_history/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderStatusHistory" },
+      "description": "Riwayat perubahan status pesanan."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Catatan pembayaran tunai (DP, sebagian, pelunasan)."
+    },
+    "/public_tracking/{trackingKey}": {
+      "schema": { "$ref": "#/entities/PublicTracking" },
+      "description": "Proyeksi pelacakan pesanan publik berbasis hash SHA-256 (hanya single get, dilarang list)."
+    }
+  }
+}
