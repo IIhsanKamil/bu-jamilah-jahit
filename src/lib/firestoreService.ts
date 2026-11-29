@@ -327,6 +327,26 @@ export async function lookupPublicTracking(
   }
 }
 
+export function subscribePublicTracking(
+  trackingKey: string,
+  onData: (record: PublicTrackingRecord | null) => void
+): Unsubscribe {
+  const path = `public_tracking/${trackingKey}`;
+  return onSnapshot(
+    doc(db, 'public_tracking', trackingKey),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(snap.data() as PublicTrackingRecord);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+  );
+}
+
 // ==========================================
 // 4. ADMIN ORDER SUBSCRIPTIONS & MUTATIONS
 // ==========================================

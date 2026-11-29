@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -8,9 +8,12 @@ import {
   MessageCircle,
   Search,
 } from 'lucide-react';
-import { lookupPublicTracking } from '../../lib/firestoreService';
+import { lookupPublicTracking, subscribePublicTracking } from '../../lib/firestoreService';
+import { playNotificationChime } from '../../lib/notifications';
+import { useToast } from '../Toast';
 import {
   buildWhatsAppUrl,
+  computeTrackingKey,
   formatRupiah,
   formatTanggalID,
   formatTimestampWITA,
@@ -39,14 +42,38 @@ export function OrderTrackingPage({
   initialWhatsapp = '',
   onBackHome,
 }: OrderTrackingPageProps) {
+  const { showToast } = useToast();
   const [orderCode, setOrderCode] = useState(initialOrderCode);
   const [whatsappNumber, setWhatsappNumber] = useState(initialWhatsapp);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PublicTrackingRecord | null>(null);
+  const [activeTrackingKey, setActiveTrackingKey] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState<number>(0);
   const [remainingCooldown, setRemainingCooldown] = useState<number>(0);
+  const lastNotifiedStatusRef = useRef<string | null>(null);
+
+  // Live updates while customer keeps the tracking page open on standby
+  useEffect(() => {
+    if (!activeTrackingKey) {
+      lastNotifiedStatusRef.current = null;
+      return;
+    }
+    const unsub = subscribePublicTracking(activeTrackingKey, (liveRecord) => {
+      if (!liveRecord) return;
+      if (
+        lastNotifiedStatusRef.current &&
+        liveRecord.orderStatus !== lastNotifiedStatusRef.current
+      ) {
+        playNotificationChime();
+        showToast(`Status pesanan Anda diperbarui menjadi "${liveRecord.orderStatus}".`, 'success');
+      }
+      lastNotifiedStatusRef.current = liveRecord.orderStatus;
+      setResult(liveRecord);
+    });
+    return () => unsub();
+  }, [activeTrackingKey, showToast]);
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) {
@@ -82,6 +109,7 @@ export function OrderTrackingPage({
         const nextFails = failedAttempts + 1;
         setFailedAttempts(nextFails);
         setResult(null);
+        setActiveTrackingKey(null);
         if (nextFails >= 5) {
           const until = Date.now() + 30_000;
           setCooldownUntil(until);
@@ -97,7 +125,10 @@ export function OrderTrackingPage({
         }
       } else {
         setFailedAttempts(0);
+        lastNotifiedStatusRef.current = found.orderStatus;
         setResult(found);
+        const key = await computeTrackingKey(cleanCode, cleanWa);
+        setActiveTrackingKey(key);
       }
     } catch {
       setError('Gagal memeriksa pesanan saat ini. Periksa koneksi internet Anda lalu coba lagi.');

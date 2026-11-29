@@ -1,7 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider, useToast } from './components/Toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import {
+  playNotificationChime,
+  sendBrowserNotification,
+  type AdminNotification,
+} from './lib/notifications';
 import {
   subscribeAllPayments,
   subscribeAppointments,
@@ -60,7 +65,8 @@ function parseHashRoute(): { area: AppArea; publicRoute: PublicRoute; adminTab: 
 }
 
 function BuJamilahApp() {
-  const { authLoading, isAuthorized, isOwner } = useAuth();
+  const { user, authLoading, isAuthorized, isOwner } = useAuth();
+  const { showToast } = useToast();
   const initial = parseHashRoute();
 
   const [area, setArea] = useState<AppArea>(initial.area);
@@ -83,6 +89,12 @@ function BuJamilahApp() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [recentHistory, setRecentHistory] = useState<StatusHistoryRecord[]>([]);
   const [adminDataLoading, setAdminDataLoading] = useState(false);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const ordersInitializedRef = useRef(false);
+  const knownHistoryIdsRef = useRef<Set<string>>(new Set());
+  const historyInitializedRef = useRef(false);
 
   // Sync URL hash for GitHub Pages compatibility
   useEffect(() => {
@@ -105,20 +117,88 @@ function BuJamilahApp() {
   // Subscribe to private admin collections ONLY after authentication & role authorization
   useEffect(() => {
     if (authLoading || !isAuthorized || area !== 'admin') {
+      ordersInitializedRef.current = false;
+      historyInitializedRef.current = false;
+      knownOrderIdsRef.current.clear();
+      knownHistoryIdsRef.current.clear();
       return;
     }
     setAdminDataLoading(true);
     let ordersReady = false;
 
     const unsubOrders = subscribeOrders((list) => {
+      if (!ordersInitializedRef.current) {
+        knownOrderIdsRef.current = new Set(list.map((o) => o.id));
+        ordersInitializedRef.current = true;
+      } else {
+        const newlyAdded = list.filter((o) => !knownOrderIdsRef.current.has(o.id));
+        list.forEach((o) => knownOrderIdsRef.current.add(o.id));
+
+        const alertOrders = newlyAdded.filter((o) => !o.isSample);
+        if (alertOrders.length > 0) {
+          const freshItems: AdminNotification[] = alertOrders.map((o) => ({
+            id: `order-${o.id}-${Date.now()}`,
+            type: 'new_order',
+            orderId: o.id,
+            orderCode: o.orderCode,
+            title: 'Pesanan Baru Masuk',
+            detail: `${o.customerName} (${o.orderCode}) · ${o.clothingType} (${o.quantity} pcs)`,
+            createdAt: Date.now(),
+            read: false,
+          }));
+          setNotifications((prev) => [...freshItems, ...prev].slice(0, 25));
+          playNotificationChime();
+          const first = alertOrders[0];
+          const msg =
+            alertOrders.length === 1
+              ? `Pesanan baru: ${first.customerName} (${first.orderCode}) — ${first.clothingType}`
+              : `${alertOrders.length} pesanan baru masuk`;
+          showToast(msg, 'success');
+          sendBrowserNotification('Pesanan Baru — Bu Jamilah Jahit', msg);
+        }
+      }
+
       setOrders(list);
       if (!ordersReady) {
         ordersReady = true;
         setAdminDataLoading(false);
       }
     });
+
     const unsubApts = subscribeAppointments(setAppointments);
-    const unsubHist = subscribeRecentStatusHistory(setRecentHistory);
+    const unsubHist = subscribeRecentStatusHistory((histList) => {
+      if (!historyInitializedRef.current) {
+        knownHistoryIdsRef.current = new Set(histList.map((h) => h.id));
+        historyInitializedRef.current = true;
+      } else {
+        const newlyAddedHist = histList.filter((h) => !knownHistoryIdsRef.current.has(h.id));
+        histList.forEach((h) => knownHistoryIdsRef.current.add(h.id));
+
+        const otherUpdates = newlyAddedHist.filter(
+          (h) => h.previousStatus !== '' && h.updatedByUid !== user?.uid
+        );
+        if (otherUpdates.length > 0) {
+          const freshItems: AdminNotification[] = otherUpdates.map((h) => ({
+            id: `hist-${h.id}-${Date.now()}`,
+            type: 'status_update',
+            orderId: h.orderId,
+            orderCode: h.orderCode,
+            title: 'Status Pesanan Diperbarui',
+            detail: `${h.orderCode} → ${h.newStatus} (oleh ${h.updatedByName})`,
+            createdAt: Date.now(),
+            read: false,
+          }));
+          setNotifications((prev) => [...freshItems, ...prev].slice(0, 25));
+          playNotificationChime();
+          const first = otherUpdates[0];
+          const msg = `${first.orderCode} diperbarui ke "${first.newStatus}" oleh ${first.updatedByName}`;
+          showToast(msg, 'success');
+          sendBrowserNotification('Pembaruan Status — Bu Jamilah Jahit', msg);
+        }
+      }
+      setRecentHistory(histList);
+    });
+
     let unsubPay: (() => void) | undefined;
     if (isOwner) {
       unsubPay = subscribeAllPayments(setPayments);
@@ -132,7 +212,18 @@ function BuJamilahApp() {
       unsubHist();
       unsubPay?.();
     };
-  }, [authLoading, isAuthorized, isOwner, area]);
+  }, [authLoading, isAuthorized, isOwner, area, user?.uid, showToast]);
+
+  // Show unread count in browser tab title when in admin area
+  useEffect(() => {
+    const baseTitle = `${settings.businessName || 'Bu Jamilah Jahit'} — Sistem Reservasi & Manajemen Jahit`;
+    const unread = notifications.filter((n) => !n.read).length;
+    if (area === 'admin' && unread > 0) {
+      document.title = `(${unread}) ${baseTitle}`;
+    } else {
+      document.title = baseTitle;
+    }
+  }, [area, notifications, settings.businessName]);
 
   // Keep topbar active underline synced when scrolling between Beranda and Cara Pesan
   useEffect(() => {
@@ -233,6 +324,18 @@ function BuJamilahApp() {
           settings={settings}
           activeTab={effectiveTab}
           pageTitle={selectedOrderId ? 'Detail Pesanan' : tabTitles[effectiveTab]}
+          notifications={notifications}
+          onOpenNotificationOrder={(orderId, notifId) => {
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === notifId ? { ...n, read: true } : n))
+            );
+            setAdminTab('orders');
+            openOrderDetail(orderId);
+          }}
+          onMarkAllNotificationsRead={() =>
+            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+          }
+          onClearNotifications={() => setNotifications([])}
           onChangeTab={navigateAdmin}
           onGoPublic={() => navigatePublic('home')}
         >
