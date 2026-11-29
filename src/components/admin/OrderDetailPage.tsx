@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { TimeInput24 } from '../TimeInput24';
 import {
   addMeasurementRecord,
   copyMeasurementsToOrder,
@@ -272,6 +273,15 @@ export function OrderDetailPage({
     order.finalPrice !== null ? Math.max(0, order.finalPrice - (order.totalPaid || 0)) : null;
 
   const businessDisplayName = settings.businessName || 'Bu Jamilah Jahit';
+  const amountDueLine =
+    remainingBalance === null
+      ? ''
+      : remainingBalance === 0
+        ? `- Harga yang Harus Dibayar: Rp 0 (Lunas)`
+        : (order.totalPaid || 0) > 0
+          ? `- Harga yang Harus Dibayar: ${formatRupiah(remainingBalance)} (Sudah dibayar ${formatRupiah(order.totalPaid)} dari total ${formatRupiah(order.finalPrice!)})`
+          : `- Harga yang Harus Dibayar: ${formatRupiah(remainingBalance)}`;
+
   const customerWaMessage = [
     `Halo ${order.customerName}, ini dari ${businessDisplayName}.`,
     `Berikut informasi terbaru pesanan Anda:`,
@@ -286,7 +296,7 @@ export function OrderDetailPage({
     order.confirmedPickupDate
       ? `- Jadwal Pengambilan: ${formatTanggalID(order.confirmedPickupDate)}`
       : '',
-    order.finalPrice !== null ? `- Harga Final: ${formatRupiah(order.finalPrice)}` : '',
+    amountDueLine,
     'Terima kasih.',
   ]
     .filter(Boolean)
@@ -765,14 +775,12 @@ export function OrderDetailPage({
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-[#1C1917]">Jam Konsultasi (WITA)</label>
-              <input
-                type="time"
+              <TimeInput24
                 disabled={!isOwner}
                 value={scheduleForm.confirmedConsultationTime}
-                onChange={(e) =>
-                  setScheduleForm({ ...scheduleForm, confirmedConsultationTime: e.target.value })
+                onChange={(val) =>
+                  setScheduleForm({ ...scheduleForm, confirmedConsultationTime: val })
                 }
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono disabled:opacity-70"
               />
             </div>
 

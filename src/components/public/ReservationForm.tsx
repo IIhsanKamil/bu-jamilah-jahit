@@ -23,6 +23,7 @@ import {
   getTodayWITA,
 } from '../../lib/utils';
 import { useToast } from '../Toast';
+import { TimeInput24 } from '../TimeInput24';
 
 interface ReservationFormProps {
   settings: BusinessSettings;
@@ -605,12 +606,11 @@ export function ReservationForm({
               <label htmlFor="res-time" className="block text-sm font-medium text-[#1C1917]">
                 Usulan Jam (WITA)
               </label>
-              <input
+              <TimeInput24
                 id="res-time"
-                type="time"
                 value={requestedConsultationTime}
-                onChange={(e) => setRequestedConsultationTime(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#9A3412]"
+                onChange={setRequestedConsultationTime}
+                className="min-h-[44px]"
               />
             </div>
 

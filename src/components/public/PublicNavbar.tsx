@@ -7,6 +7,7 @@ export type PublicRoute = 'home' | 'services' | 'reserve' | 'track';
 interface PublicNavbarProps {
   settings: BusinessSettings;
   activeRoute: PublicRoute;
+  activeSection?: string | null;
   onNavigate: (route: PublicRoute, sectionId?: string) => void;
   onOpenAdmin: () => void;
 }
@@ -14,10 +15,13 @@ interface PublicNavbarProps {
 export function PublicNavbar({
   settings,
   activeRoute,
+  activeSection,
   onNavigate,
   onOpenAdmin,
 }: PublicNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isBerandaActive = activeRoute === 'home' && activeSection !== 'cara-reservasi';
+  const isCaraPesanActive = activeRoute === 'home' && activeSection === 'cara-reservasi';
 
   const handleLink = (route: PublicRoute, sectionId?: string) => {
     setMobileOpen(false);
@@ -45,7 +49,7 @@ export function PublicNavbar({
             type="button"
             onClick={() => handleLink('home')}
             className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-              activeRoute === 'home'
+              isBerandaActive
                 ? 'text-[#1C1917] border-[#9A3412]'
                 : 'border-transparent hover:text-[#1C1917]'
             }`}
@@ -66,7 +70,11 @@ export function PublicNavbar({
           <button
             type="button"
             onClick={() => handleLink('home', 'cara-reservasi')}
-            className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:text-[#1C1917] transition-colors"
+            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+              isCaraPesanActive
+                ? 'text-[#1C1917] border-[#9A3412]'
+                : 'border-transparent hover:text-[#1C1917]'
+            }`}
           >
             Cara Pesan
           </button>
@@ -109,28 +117,44 @@ export function PublicNavbar({
           <button
             type="button"
             onClick={() => handleLink('home')}
-            className="w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium text-[#1C1917] hover:bg-[#F2EFE9]"
+            className={`w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium ${
+              isBerandaActive
+                ? 'bg-[#F2EFE9] text-[#9A3412] font-semibold'
+                : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+            }`}
           >
             Beranda
           </button>
           <button
             type="button"
             onClick={() => handleLink('services')}
-            className="w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium text-[#1C1917] hover:bg-[#F2EFE9]"
+            className={`w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium ${
+              activeRoute === 'services'
+                ? 'bg-[#F2EFE9] text-[#9A3412] font-semibold'
+                : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+            }`}
           >
             Layanan Jahit
           </button>
           <button
             type="button"
             onClick={() => handleLink('home', 'cara-reservasi')}
-            className="w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium text-[#1C1917] hover:bg-[#F2EFE9]"
+            className={`w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium ${
+              isCaraPesanActive
+                ? 'bg-[#F2EFE9] text-[#9A3412] font-semibold'
+                : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+            }`}
           >
-            Cara Reservasi
+            Cara Pesan
           </button>
           <button
             type="button"
             onClick={() => handleLink('track')}
-            className="w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium text-[#1C1917] hover:bg-[#F2EFE9]"
+            className={`w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium ${
+              activeRoute === 'track'
+                ? 'bg-[#F2EFE9] text-[#9A3412] font-semibold'
+                : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+            }`}
           >
             Lacak Pesanan
           </button>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -65,6 +65,8 @@ function BuJamilahApp() {
 
   const [area, setArea] = useState<AppArea>(initial.area);
   const [publicRoute, setPublicRoute] = useState<PublicRoute>(initial.publicRoute);
+  const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'cara-reservasi'>('top');
+  const scrollLockUntilRef = useRef<number>(0);
   const [adminTab, setAdminTab] = useState<AdminTab>(initial.adminTab);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [walkInOpen, setWalkInOpen] = useState(false);
@@ -132,6 +134,26 @@ function BuJamilahApp() {
     };
   }, [authLoading, isAuthorized, isOwner, area]);
 
+  // Keep topbar active underline synced when scrolling between Beranda and Cara Pesan
+  useEffect(() => {
+    if (area !== 'public' || publicRoute !== 'home') {
+      return;
+    }
+    const handleScroll = () => {
+      if (Date.now() < scrollLockUntilRef.current) return;
+      const el = document.getElementById('cara-reservasi');
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= 240 && rect.bottom > 80) {
+        setActiveHomeSection('cara-reservasi');
+      } else if (rect.top > 240) {
+        setActiveHomeSection('top');
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [area, publicRoute]);
+
   const navigatePublic = (route: PublicRoute, sectionId?: string) => {
     setArea('public');
     setPublicRoute(route);
@@ -142,11 +164,21 @@ function BuJamilahApp() {
       track: '#/lacak',
     };
     window.location.hash = hashMap[route];
-    if (sectionId) {
+    if (sectionId === 'cara-reservasi') {
+      setActiveHomeSection('cara-reservasi');
+      scrollLockUntilRef.current = Date.now() + 800;
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } else if (sectionId) {
+      setActiveHomeSection('top');
+      scrollLockUntilRef.current = Date.now() + 600;
       window.setTimeout(() => {
         document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
       }, 60);
     } else {
+      setActiveHomeSection('top');
+      scrollLockUntilRef.current = Date.now() + 600;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -269,6 +301,7 @@ function BuJamilahApp() {
       <PublicNavbar
         settings={settings}
         activeRoute={publicRoute}
+        activeSection={publicRoute === 'home' ? activeHomeSection : null}
         onNavigate={navigatePublic}
         onOpenAdmin={() => navigateAdmin('dashboard')}
       />

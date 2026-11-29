@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, KeyRound, Save, Trash2, UserPlus, Users } from 'lucide-react';
+import { Save, Trash2, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { FIREBASE_PROJECT_ID } from '../../lib/firebase';
 import {
   createEmailPasswordStaffAccount,
   createGoogleStaffInvite,
@@ -97,7 +96,7 @@ export function SettingsPage({ settings }: SettingsPageProps) {
       const code = (err as { code?: string })?.code ?? '';
       if (code === 'auth/operation-not-allowed') {
         showToast(
-          'Provider Email/Password belum diaktifkan di Firebase Console. Lihat panduan aktivasi di bawah.',
+          'Provider Email/Password belum diaktifkan di Firebase Console.',
           'error'
         );
       } else if (code === 'auth/email-already-in-use') {
@@ -401,63 +400,6 @@ export function SettingsPage({ settings }: SettingsPageProps) {
                 : 'Buat Akun Email & Sandi'}
           </button>
         </form>
-      </section>
-
-      {/* 3. Free Hosting (GitHub Pages) & Email/Password Activation Guides */}
-      <section className="bg-white border border-[#E5E0D8] rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="border-b border-[#E5E0D8] pb-3">
-          <h2 className="text-base font-semibold text-[#1C1917] font-sans inline-flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#9A3412]" />
-            03. Panduan Hosting Gratis (GitHub Pages) &amp; Aktivasi Login Email/Sandi
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
-          <div className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
-            <p className="font-semibold text-[#1C1917] inline-flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-[#9A3412]" />
-              Mengaktifkan Login Email &amp; Kata Sandi (Gratis)
-            </p>
-            <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#57534E] leading-relaxed">
-              <li>
-                Buka Firebase Console proyek{' '}
-                <span className="font-mono text-[#1C1917]">{FIREBASE_PROJECT_ID}</span> → menu{' '}
-                <strong>Authentication</strong> → tab <strong>Sign-in method</strong>.
-              </li>
-              <li>
-                Klik <strong>Add new provider</strong> → pilih <strong>Email/Password</strong> →
-                aktifkan sakelar <em>Enable</em> → klik <strong>Save</strong>.
-              </li>
-              <li>
-                Setelah aktif, Anda bisa membuat akun staf Email &amp; Kata Sandi langsung dari form
-                di atas (login Google sudah aktif otomatis sejak awal).
-              </li>
-            </ol>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
-            <p className="font-semibold text-[#1C1917] inline-flex items-center gap-1.5">
-              <Globe className="w-4 h-4 text-[#9A3412]" />
-              Publikasi Gratis ke GitHub Pages
-            </p>
-            <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#57534E] leading-relaxed">
-              <li>
-                Unggah kode proyek ini ke repositori GitHub publik (workflow otomatis sudah tersedia
-                di <span className="font-mono text-[#1C1917]">.github/workflows/deploy-pages.yml</span>).
-              </li>
-              <li>
-                Di GitHub buka <strong>Settings → Pages</strong> → pilih Source:{' '}
-                <strong>GitHub Actions</strong>. Website otomatis online di{' '}
-                <span className="font-mono text-[#1C1917]">https://username.github.io/nama-repo/</span>.
-              </li>
-              <li>
-                Di Firebase Console → <strong>Authentication → Settings → Authorized domains</strong>,
-                tambahkan <span className="font-mono text-[#1C1917]">username.github.io</span> agar
-                login Google berfungsi di domain GitHub Pages Anda.
-              </li>
-            </ol>
-          </div>
-        </div>
       </section>
     </div>
   );

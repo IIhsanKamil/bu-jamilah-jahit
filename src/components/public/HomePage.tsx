@@ -280,7 +280,7 @@ export function HomePage({
         {!showServicesOnly && (
           <section
             id="cara-reservasi"
-            className="max-w-6xl mx-auto px-4 sm:px-6 py-14 border-t border-[#E5E0D8]"
+            className="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 py-14 border-t border-[#E5E0D8]"
           >
             <div className="max-w-2xl mb-10 space-y-2">
               <p className="text-xs sm:text-sm font-medium text-[#9A3412]">Alur Sederhana</p>
@@ -380,7 +380,7 @@ export function HomePage({
           <div>
             <p className="font-medium text-[#1C1917]">{settings.businessName}</p>
             <p className="mt-0.5">
-              Melayani sejak {settings.sinceYear || '2002'} · Zona Waktu WITA (Asia/Makassar)
+              Melayani sejak {settings.sinceYear || '2002'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5">

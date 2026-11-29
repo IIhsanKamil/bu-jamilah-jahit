@@ -10,6 +10,7 @@ import {
   type ServiceType,
 } from '../../types';
 import { useToast } from '../Toast';
+import { TimeInput24 } from '../TimeInput24';
 
 interface WalkInOrderModalProps {
   onClose: () => void;
@@ -234,11 +235,9 @@ export function WalkInOrderModal({ onClose, onCreated }: WalkInOrderModalProps) 
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-[#1C1917]">Jam (WITA)</label>
-              <input
-                type="time"
+              <TimeInput24
                 value={requestedConsultationTime}
-                onChange={(e) => setRequestedConsultationTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono"
+                onChange={setRequestedConsultationTime}
               />
             </div>
             <div className="space-y-1">

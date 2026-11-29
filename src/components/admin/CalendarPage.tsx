@@ -13,6 +13,7 @@ import type {
   OrderRecord,
 } from '../../types';
 import { useToast } from '../Toast';
+import { TimeInput24 } from '../TimeInput24';
 
 type CalendarView = 'day' | 'week' | 'month';
 
@@ -594,12 +595,7 @@ export function CalendarPage({ orders, appointments, onOpenOrder }: CalendarPage
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-[#1C1917]">Jam (WITA)</label>
-                  <input
-                    type="time"
-                    value={editTime}
-                    onChange={(e) => setEditTime(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono"
-                  />
+                  <TimeInput24 value={editTime} onChange={setEditTime} />
                 </div>
               </div>
 
@@ -707,12 +703,7 @@ export function CalendarPage({ orders, appointments, onOpenOrder }: CalendarPage
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-[#1C1917]">Jam (WITA)</label>
-                  <input
-                    type="time"
-                    value={newTime}
-                    onChange={(e) => setNewTime(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono"
-                  />
+                  <TimeInput24 value={newTime} onChange={setNewTime} />
                 </div>
               </div>
               <div className="space-y-1">
