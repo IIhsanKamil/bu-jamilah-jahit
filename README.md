@@ -1,5 +1,7 @@
 # Bu Jamilah Jahit — Sistem Reservasi & Manajemen Jahit
 
+<img width="8000" height="4500" alt="Cover Bu Jamilah Jahit" src="https://github.com/user-attachments/assets/06415622-50e6-45f1-8cfe-d7900cab42e6" />
+
 Website **Sistem Reservasi & Manajemen Jahit Bu Jamilah Jahit** berbasis web (**mobile-first & desktop**) yang dibuat untuk mempermudah pelanggan melakukan reservasi jahit secara online tanpa membuat akun sekaligus membantu pengelola usaha jahit mencatat pesanan, ukuran pakaian, jadwal konsultasi, progres jahitan, dan pembayaran secara real-time. Data tidak lagi dicatat manual di buku tulis atau tercecer di chat WhatsApp, melainkan tersimpan permanen dan terstruktur di **Cloud Firestore (Firebase)** dengan pembaruan otomatis tanpa perlu refresh halaman.
 
 - **Nama Usaha:** Bu Jamilah Jahit
@@ -26,13 +28,13 @@ Website **Sistem Reservasi & Manajemen Jahit Bu Jamilah Jahit** berbasis web (**
 
 | Menu / Tab | Fitur | Keterangan |
 |------------|-------|------------|
-| Dashboard (`#/admin/dashboard`) | Ringkasan & Aksi Cepat | Menampilkan statistik pesanan aktif, pembayaran bulan ini, peringatan **pesanan siap diambil > 3 hari** (tombol **`Ingatkan`** via WA), daftar **Belum Lunas — Sudah Diambil** (tombol **`Tagih`** via WA), buat pesanan *Walk-in / WA*, serta kelola data simulasi |
-| Daftar Pesanan (`#/admin/orders`) | Manajemen & Pencarian | Pencarian berdasarkan kode, nama, nomor WA, atau jenis pakaian, filter status, tombol cepat **`Tagih`** / **`Ingatkan`** WA, dan akses ke 7 bagian detail pesanan |
+| Dashboard | Ringkasan & Aksi Cepat | Menampilkan statistik pesanan aktif, pembayaran bulan ini, peringatan **pesanan siap diambil > 3 hari** (tombol **`Ingatkan`** via WA), daftar **Belum Lunas — Sudah Diambil** (tombol **`Tagih`** via WA), buat pesanan *Walk-in / WA*, serta kelola data simulasi |
+| Daftar Pesanan | Manajemen & Pencarian | Pencarian berdasarkan kode, nama, nomor WA, atau jenis pakaian, filter status, tombol cepat **`Tagih`** / **`Ingatkan`** WA, dan akses ke 7 bagian detail pesanan |
 | Detail Pesanan | Pengelolaan 7 Bagian | Edit data pelanggan & pakaian, konfirmasi jadwal konsultasi & ambil (24 jam), catat ukuran privat + salin riwayat ukuran lama, atur harga final & bayar tunai, ubah 13 status internal, cetak label/kwitansi, serta tombol **`Kirim WA`** berisi link lacak langsung & sisa harga yang harus dibayar |
-| Kalender (`#/admin/calendar`) | Penjadwalan | Tampilan **Harian**, **Mingguan**, dan **Bulanan** untuk jadwal konsultasi/pengukuran dan pengambilan, lengkap dengan deteksi jadwal bentrok |
-| Riwayat (`#/admin/history`) | Arsip & Log Aktivitas | Melihat pesanan selesai/dibatalkan dan riwayat perubahan status beserta waktu dan nama pengubah |
-| Pembayaran (`#/admin/payments`) | Pembukuan Tunai & Tagihan | Rekap pemasukan Hari Ini, Bulan Ini, Tahun Ini, Total Tunai Diterima, daftar **Belum Lunas — Sudah Diambil** + **Sisa Tagihan** dengan tombol **`Tagih`** WA, serta cetak kwitansi |
-| Pengaturan (`#/admin/settings`) | Profil Usaha & Staf | Khusus **Pemilik**: mengatur nama usaha, tahun berdiri, WhatsApp, jam operasional, alamat, **link Google Maps**, teks beranda, serta kelola undangan & status aktif akun staf |
+| Kalender | Penjadwalan | Tampilan **Harian**, **Mingguan**, dan **Bulanan** untuk jadwal konsultasi/pengukuran dan pengambilan, lengkap dengan deteksi jadwal bentrok |
+| Riwayat | Arsip & Log Aktivitas | Melihat pesanan selesai/dibatalkan dan riwayat perubahan status beserta waktu dan nama pengubah |
+| Pembayaran | Pembukuan Tunai & Tagihan | Rekap pemasukan Hari Ini, Bulan Ini, Tahun Ini, Total Tunai Diterima, daftar **Belum Lunas — Sudah Diambil** + **Sisa Tagihan** dengan tombol **`Tagih`** WA, serta cetak kwitansi |
+| Pengaturan | Profil Usaha & Staf | Khusus **Pemilik**: mengatur nama usaha, tahun berdiri, WhatsApp, jam operasional, alamat, **link Google Maps**, teks beranda, serta kelola undangan & status aktif akun staf |
 
 ### Perubahan Sebelum vs Sesudah Ada Website
 
