@@ -94,16 +94,19 @@ export function subscribeBusinessSettings(
 export async function saveBusinessSettings(settings: BusinessSettings): Promise<void> {
   const path = 'business_settings/profile';
   try {
+    const cleanBusinessName = clampStr(settings.businessName, 120) || 'Bu Jamilah Jahit';
+    const cleanWelcomeTitle =
+      clampStr(settings.welcomeTitle, 200) || DEFAULT_BUSINESS_SETTINGS.welcomeTitle;
     await setDoc(doc(db, 'business_settings', 'profile'), {
-      businessName: clampStr(settings.businessName || 'Bu Jamilah Jahit', 120),
-      welcomeTitle: clampStr(settings.welcomeTitle || DEFAULT_BUSINESS_SETTINGS.welcomeTitle, 200),
+      businessName: cleanBusinessName,
+      welcomeTitle: cleanWelcomeTitle,
       welcomeSubtitle: clampStr(settings.welcomeSubtitle, 500),
       description: clampStr(settings.description, 1000),
       address: clampStr(settings.address, 400),
       whatsappNumber: clampStr(settings.whatsappNumber, 30),
       operatingHours: clampStr(settings.operatingHours, 200),
-      sinceYear: clampStr(settings.sinceYear || '2002', 10),
-      googleMapsUrl: clampStr(settings.googleMapsUrl, 500),
+      sinceYear: clampStr(settings.sinceYear, 10) || '2002',
+      googleMapsUrl: clampStr(settings.googleMapsUrl, 2000),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

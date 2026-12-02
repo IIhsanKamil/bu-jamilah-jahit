@@ -40,9 +40,12 @@ import { WalkInOrderModal } from './components/admin/WalkInOrderModal';
 
 type AppArea = 'public' | 'admin';
 
+type HomeSection = 'top' | 'layanan' | 'cara-reservasi';
+
 function parseHashRoute(): {
   area: AppArea;
   publicRoute: PublicRoute;
+  homeSection: HomeSection;
   adminTab: AdminTab;
   trackCode: string;
   trackWa: string;
@@ -63,27 +66,60 @@ function parseHashRoute(): {
     return {
       area: 'admin',
       publicRoute: 'home',
+      homeSection: 'top',
       adminTab: seg && validTabs.includes(seg) ? seg : 'dashboard',
       trackCode: '',
       trackWa: '',
     };
   }
   if (hash.startsWith('/layanan')) {
-    return { area: 'public', publicRoute: 'services', adminTab: 'dashboard', trackCode: '', trackWa: '' };
+    return {
+      area: 'public',
+      publicRoute: 'home',
+      homeSection: 'layanan',
+      adminTab: 'dashboard',
+      trackCode: '',
+      trackWa: '',
+    };
+  }
+  if (hash.startsWith('/cara-pesan')) {
+    return {
+      area: 'public',
+      publicRoute: 'home',
+      homeSection: 'cara-reservasi',
+      adminTab: 'dashboard',
+      trackCode: '',
+      trackWa: '',
+    };
   }
   if (hash.startsWith('/reservasi')) {
-    return { area: 'public', publicRoute: 'reserve', adminTab: 'dashboard', trackCode: '', trackWa: '' };
+    return {
+      area: 'public',
+      publicRoute: 'reserve',
+      homeSection: 'top',
+      adminTab: 'dashboard',
+      trackCode: '',
+      trackWa: '',
+    };
   }
   if (hash.startsWith('/lacak')) {
     return {
       area: 'public',
       publicRoute: 'track',
+      homeSection: 'top',
       adminTab: 'dashboard',
       trackCode: (params.get('kode') || '').trim().toUpperCase(),
       trackWa: (params.get('wa') || '').trim(),
     };
   }
-  return { area: 'public', publicRoute: 'home', adminTab: 'dashboard', trackCode: '', trackWa: '' };
+  return {
+    area: 'public',
+    publicRoute: 'home',
+    homeSection: 'top',
+    adminTab: 'dashboard',
+    trackCode: '',
+    trackWa: '',
+  };
 }
 
 function BuJamilahApp() {
@@ -93,7 +129,7 @@ function BuJamilahApp() {
 
   const [area, setArea] = useState<AppArea>(initial.area);
   const [publicRoute, setPublicRoute] = useState<PublicRoute>(initial.publicRoute);
-  const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'cara-reservasi'>('top');
+  const [activeHomeSection, setActiveHomeSection] = useState<HomeSection>(initial.homeSection);
   const scrollLockUntilRef = useRef<number>(0);
   const [adminTab, setAdminTab] = useState<AdminTab>(initial.adminTab);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -118,6 +154,18 @@ function BuJamilahApp() {
   const knownHistoryIdsRef = useRef<Set<string>>(new Set());
   const historyInitializedRef = useRef(false);
 
+  // Scroll to initial section if loaded directly via #/layanan or #/cara-pesan
+  useEffect(() => {
+    if (initial.area === 'public' && initial.publicRoute === 'home' && initial.homeSection !== 'top') {
+      const targetId = initial.homeSection;
+      scrollLockUntilRef.current = Date.now() + 900;
+      window.setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Sync URL hash for GitHub Pages compatibility
   useEffect(() => {
     const onHashChange = () => {
@@ -125,6 +173,18 @@ function BuJamilahApp() {
       setArea(parsed.area);
       setPublicRoute(parsed.publicRoute);
       setAdminTab(parsed.adminTab);
+      if (parsed.publicRoute === 'home' && Date.now() >= scrollLockUntilRef.current) {
+        setActiveHomeSection(parsed.homeSection);
+        if (parsed.homeSection !== 'top') {
+          window.setTimeout(() => {
+            document
+              .getElementById(parsed.homeSection)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
       if (parsed.publicRoute === 'track' && (parsed.trackCode || parsed.trackWa)) {
         setPrefillTrack({ code: parsed.trackCode, wa: parsed.trackWa });
       }
@@ -250,19 +310,23 @@ function BuJamilahApp() {
     }
   }, [area, notifications, settings.businessName]);
 
-  // Keep topbar active underline synced when scrolling between Beranda and Cara Pesan
+  // Keep topbar active underline synced when scrolling between Beranda, Layanan, and Cara Pesan
   useEffect(() => {
     if (area !== 'public' || publicRoute !== 'home') {
       return;
     }
     const handleScroll = () => {
       if (Date.now() < scrollLockUntilRef.current) return;
-      const el = document.getElementById('cara-reservasi');
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.top <= 240 && rect.bottom > 80) {
+      const caraEl = document.getElementById('cara-reservasi');
+      const layananEl = document.getElementById('layanan');
+      const caraRect = caraEl?.getBoundingClientRect();
+      const layananRect = layananEl?.getBoundingClientRect();
+
+      if (caraRect && caraRect.top <= 240 && caraRect.bottom > 80) {
         setActiveHomeSection('cara-reservasi');
-      } else if (rect.top > 240) {
+      } else if (layananRect && layananRect.top <= 240 && layananRect.bottom > 80) {
+        setActiveHomeSection('layanan');
+      } else {
         setActiveHomeSection('top');
       }
     };
@@ -272,29 +336,42 @@ function BuJamilahApp() {
 
   const navigatePublic = (route: PublicRoute, sectionId?: string) => {
     setArea('public');
-    setPublicRoute(route);
+    const targetRoute: PublicRoute = route === 'services' ? 'home' : route;
+    const effectiveSection = route === 'services' ? 'layanan' : sectionId;
+    setPublicRoute(targetRoute);
+
     const hashMap: Record<PublicRoute, string> = {
-      home: '#/',
+      home:
+        effectiveSection === 'layanan'
+          ? '#/layanan'
+          : effectiveSection === 'cara-reservasi'
+            ? '#/cara-pesan'
+            : '#/',
       services: '#/layanan',
       reserve: '#/reservasi',
       track: '#/lacak',
     };
-    window.location.hash = hashMap[route];
-    if (sectionId === 'cara-reservasi') {
-      setActiveHomeSection('cara-reservasi');
-      scrollLockUntilRef.current = Date.now() + 800;
+
+    if (effectiveSection === 'layanan' || effectiveSection === 'cara-reservasi') {
+      setActiveHomeSection(effectiveSection);
+      scrollLockUntilRef.current = Date.now() + 900;
+      window.location.hash = hashMap[targetRoute];
       window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document
+          .getElementById(effectiveSection)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
-    } else if (sectionId) {
+    } else if (effectiveSection) {
       setActiveHomeSection('top');
       scrollLockUntilRef.current = Date.now() + 600;
+      window.location.hash = hashMap[targetRoute];
       window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById(effectiveSection)?.scrollIntoView({ behavior: 'smooth' });
       }, 60);
     } else {
       setActiveHomeSection('top');
-      scrollLockUntilRef.current = Date.now() + 600;
+      scrollLockUntilRef.current = Date.now() + 800;
+      window.location.hash = hashMap[targetRoute];
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };

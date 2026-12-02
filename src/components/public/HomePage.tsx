@@ -217,7 +217,7 @@ export function HomePage({
         {/* Services Section */}
         <section
           id="layanan"
-          className={`max-w-6xl mx-auto px-4 sm:px-6 ${
+          className={`scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 ${
             showServicesOnly ? 'pt-10 pb-16' : 'py-14 border-t border-[#E5E0D8]'
           }`}
         >

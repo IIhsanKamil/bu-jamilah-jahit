@@ -20,7 +20,10 @@ export function PublicNavbar({
   onOpenAdmin,
 }: PublicNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isBerandaActive = activeRoute === 'home' && activeSection !== 'cara-reservasi';
+  const isBerandaActive =
+    activeRoute === 'home' && activeSection !== 'layanan' && activeSection !== 'cara-reservasi';
+  const isLayananActive =
+    activeRoute === 'services' || (activeRoute === 'home' && activeSection === 'layanan');
   const isCaraPesanActive = activeRoute === 'home' && activeSection === 'cara-reservasi';
 
   const handleLink = (route: PublicRoute, sectionId?: string) => {
@@ -58,9 +61,9 @@ export function PublicNavbar({
           </button>
           <button
             type="button"
-            onClick={() => handleLink('services')}
+            onClick={() => handleLink('home', 'layanan')}
             className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-              activeRoute === 'services'
+              isLayananActive
                 ? 'text-[#1C1917] border-[#9A3412]'
                 : 'border-transparent hover:text-[#1C1917]'
             }`}
@@ -127,9 +130,9 @@ export function PublicNavbar({
           </button>
           <button
             type="button"
-            onClick={() => handleLink('services')}
+            onClick={() => handleLink('home', 'layanan')}
             className={`w-full text-left min-h-[44px] px-3 rounded-xl text-sm font-medium ${
-              activeRoute === 'services'
+              isLayananActive
                 ? 'bg-[#F2EFE9] text-[#9A3412] font-semibold'
                 : 'text-[#1C1917] hover:bg-[#F2EFE9]'
             }`}

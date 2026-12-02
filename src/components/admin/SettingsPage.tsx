@@ -24,6 +24,7 @@ export function SettingsPage({ settings }: SettingsPageProps) {
 
   const [form, setForm] = useState<BusinessSettings>(settings);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
   const [staffInvites, setStaffInvites] = useState<StaffInvite[]>([]);
@@ -51,12 +52,31 @@ export function SettingsPage({ settings }: SettingsPageProps) {
 
   const handleSaveBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSettingsError(null);
     setSavingSettings(true);
     try {
-      await saveBusinessSettings(form);
+      const normalizedMaps = (form.googleMapsUrl || '').trim();
+      const extracted = normalizedMaps.match(/https?:\/\/\S+/i)?.[0] ?? normalizedMaps;
+      const readyMapsUrl =
+        extracted && !/^https?:\/\//i.test(extracted) ? `https://${extracted}` : extracted;
+      await saveBusinessSettings({ ...form, googleMapsUrl: readyMapsUrl });
       showToast('Pengaturan usaha berhasil disimpan dan langsung tampil di website publik.');
-    } catch {
-      showToast('Gagal menyimpan pengaturan usaha.', 'error');
+    } catch (err) {
+      let detail = 'Gagal menyimpan pengaturan usaha.';
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase();
+        if (msg.includes('permission') || msg.includes('insufficient')) {
+          detail =
+            'Izin penyimpanan ditolak. Pastikan Anda masuk dengan akun Google Pemilik yang terverifikasi (coba Keluar lalu Masuk lagi).';
+        } else if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+          detail =
+            'Koneksi ke database terganggu atau diblokir ekstensi browser (AdBlock/Privacy). Coba muat ulang halaman.';
+        } else if (msg.includes('quota')) {
+          detail = 'Kuota harian database tercapai. Silakan coba lagi besok.';
+        }
+      }
+      setSettingsError(detail);
+      showToast(detail, 'error');
     } finally {
       setSavingSettings(false);
     }
@@ -198,7 +218,8 @@ export function SettingsPage({ settings }: SettingsPageProps) {
               </a>
             </div>
             <input
-              type="url"
+              type="text"
+              maxLength={2000}
               value={form.googleMapsUrl || ''}
               onChange={(e) => setForm({ ...form, googleMapsUrl: e.target.value })}
               placeholder="Contoh: https://maps.app.goo.gl/... atau https://maps.google.com/?q=-0.5...,117.1..."
@@ -240,6 +261,15 @@ export function SettingsPage({ settings }: SettingsPageProps) {
               className="w-full p-3.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm"
             />
           </div>
+
+          {settingsError && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-[#B91C1C]/8 border border-[#B91C1C]/25 text-xs sm:text-sm text-[#B91C1C]"
+            >
+              {settingsError}
+            </div>
+          )}
 
           <button
             type="submit"

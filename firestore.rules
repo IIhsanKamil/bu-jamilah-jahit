@@ -47,7 +47,7 @@ service cloud.firestore {
 
     function isOwner() {
       return isBootstrappedOwner() || (
-        isVerifiedUser() &&
+        isSignedIn() &&
         hasStaffDoc() &&
         staffDoc().isActive == true &&
         staffDoc().role == 'owner'
@@ -121,7 +121,7 @@ service cloud.firestore {
         isValidString(data.whatsappNumber, 0, 30) &&
         isValidString(data.operatingHours, 0, 200) &&
         isValidString(data.sinceYear, 0, 10) &&
-        (!('googleMapsUrl' in data.keys()) || isValidString(data.googleMapsUrl, 0, 500)) &&
+        (!('googleMapsUrl' in data) || isValidString(data.googleMapsUrl, 0, 2000)) &&
         data.updatedAt is timestamp;
     }
 
