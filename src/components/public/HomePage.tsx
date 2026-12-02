@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   Clock,
+  ExternalLink,
   MapPin,
   MessageCircle,
   Search,
@@ -9,7 +10,11 @@ import {
   Lock,
 } from 'lucide-react';
 import { MEDIA_ASSETS } from '../../lib/media';
-import { buildWhatsAppUrl } from '../../lib/utils';
+import {
+  buildGoogleMapsUrl,
+  buildWhatsAppUrl,
+  DEFAULT_BUSINESS_ADDRESS,
+} from '../../lib/utils';
 import type { BusinessSettings, ServiceType } from '../../types';
 import type { PublicRoute } from './PublicNavbar';
 
@@ -97,6 +102,8 @@ export function HomePage({
     settings.whatsappNumber,
     `Halo ${settings.businessName}, saya ingin bertanya mengenai layanan jahit.`
   );
+  const displayAddress = settings.address?.trim() || DEFAULT_BUSINESS_ADDRESS;
+  const mapsUrl = buildGoogleMapsUrl(displayAddress, settings.googleMapsUrl);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -135,12 +142,52 @@ export function HomePage({
                   </button>
                 </div>
 
-                <div className="pt-4 border-t border-[#E5E0D8] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-[#57534E]">
-                  <span>Tanpa perlu buat akun</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Pengukuran langsung oleh penjahit</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Pembayaran tunai setelah kesepakatan</span>
+                <div className="pt-4 border-t border-[#E5E0D8] space-y-3 text-sm text-[#57534E]">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-4 h-4 text-[#9A3412] shrink-0 mt-1" />
+                    <div>
+                      <p className="font-medium text-[#1C1917]">Alamat Usaha</p>
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-start gap-1.5 hover:text-[#9A3412] underline decoration-[#E5E0D8] hover:decoration-[#9A3412] underline-offset-4 transition-colors"
+                      >
+                        <span>{displayAddress}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-1 text-[#9A3412]" />
+                      </a>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-4 h-4 text-[#9A3412] shrink-0 mt-1" />
+                    <div>
+                      <p className="font-medium text-[#1C1917]">Jam Operasional</p>
+                      <p>
+                        {settings.operatingHours ||
+                          'Senin – Sabtu, 09.00 – 17.00 WITA (Konsultasi berdasarkan janji temu)'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <MessageCircle className="w-4 h-4 text-[#9A3412] shrink-0 mt-1" />
+                    <div>
+                      <p className="font-medium text-[#1C1917]">WhatsApp</p>
+                      {waUrl ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono tabular-nums hover:text-[#15803D] transition-colors"
+                        >
+                          {settings.whatsappNumber}
+                        </a>
+                      ) : (
+                        <p className="font-mono tabular-nums">
+                          {settings.whatsappNumber || '089657210008'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -314,11 +361,15 @@ export function HomePage({
                   <MapPin className="w-4 h-4 text-[#9A3412] shrink-0 mt-1" />
                   <div>
                     <p className="font-medium text-[#1C1917]">Alamat Usaha</p>
-                    <p>
-                      {settings.address
-                        ? settings.address
-                        : 'Alamat lengkap dapat dikonfirmasi langsung melalui WhatsApp atau diatur pemilik di menu Pengaturan.'}
-                    </p>
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-start gap-1.5 hover:text-[#9A3412] underline decoration-[#E5E0D8] hover:decoration-[#9A3412] underline-offset-4 transition-colors"
+                    >
+                      <span>{displayAddress}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-1 text-[#9A3412]" />
+                    </a>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

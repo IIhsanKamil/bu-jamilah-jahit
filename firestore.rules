@@ -111,7 +111,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'businessName', 'welcomeTitle', 'welcomeSubtitle', 'description',
-          'address', 'whatsappNumber', 'operatingHours', 'sinceYear', 'updatedAt'
+          'address', 'whatsappNumber', 'operatingHours', 'sinceYear', 'googleMapsUrl', 'updatedAt'
         ]) &&
         isValidString(data.businessName, 1, 120) &&
         isValidString(data.welcomeTitle, 1, 200) &&
@@ -121,6 +121,7 @@ service cloud.firestore {
         isValidString(data.whatsappNumber, 0, 30) &&
         isValidString(data.operatingHours, 0, 200) &&
         isValidString(data.sinceYear, 0, 10) &&
+        (!('googleMapsUrl' in data.keys()) || isValidString(data.googleMapsUrl, 0, 500)) &&
         data.updatedAt is timestamp;
     }
 
@@ -176,7 +177,7 @@ service cloud.firestore {
           'finalPrice', 'totalPaid', 'paymentStatus', 'paymentNotes', 'orderStatus',
           'latestProgressNote', 'privateAdminNotes', 'isSample', 'createdAt', 'updatedAt'
         ]) &&
-        isValidString(data.orderCode, 5, 30) && data.orderCode.matches('^BJ-[0-9]{4}-[0-9]{5}$') &&
+        isValidString(data.orderCode, 5, 30) && data.orderCode.matches('^(BJ[0-9]{2}[0-9]{4,}|BJ-[0-9]{4}-[0-9]{5})$') &&
         isValidTrackingKey(data.trackingKey) &&
         isValidString(data.customerKey, 8, 25) && data.customerKey.matches('^[0-9]+$') &&
         isValidString(data.customerName, 1, 120) &&

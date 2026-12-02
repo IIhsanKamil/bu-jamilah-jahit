@@ -40,6 +40,7 @@ export function WalkInOrderModal({ onClose, onCreated }: WalkInOrderModalProps) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !whatsappNumber.trim() || !clothingType.trim()) return;
+    const parsedQty = Math.max(1, Math.floor(Number(quantity) || 1));
     setSaving(true);
     try {
       const res = await submitPublicReservation(
@@ -50,7 +51,7 @@ export function WalkInOrderModal({ onClose, onCreated }: WalkInOrderModalProps) 
           serviceType,
           clothingType,
           modelDescription: modelDescription || clothingType,
-          quantity: Number(quantity) || 1,
+          quantity: parsedQty,
           fabricDescription,
           fabricColor,
           fabricProvider,
@@ -166,9 +167,30 @@ export function WalkInOrderModal({ onClose, onCreated }: WalkInOrderModalProps) 
                 type="number"
                 min={1}
                 max={500}
+                step={1}
                 required
                 value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
+                onKeyDown={(e) => {
+                  if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '') {
+                    setQuantity('');
+                    return;
+                  }
+                  const num = Math.floor(Number(raw));
+                  if (!Number.isNaN(num)) {
+                    setQuantity(String(Math.max(1, Math.min(500, num))));
+                  }
+                }}
+                onBlur={() => {
+                  if (!quantity || Number(quantity) < 1) {
+                    setQuantity('1');
+                  }
+                }}
                 className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono"
               />
             </div>

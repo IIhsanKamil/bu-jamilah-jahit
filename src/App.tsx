@@ -40,8 +40,16 @@ import { WalkInOrderModal } from './components/admin/WalkInOrderModal';
 
 type AppArea = 'public' | 'admin';
 
-function parseHashRoute(): { area: AppArea; publicRoute: PublicRoute; adminTab: AdminTab } {
-  const hash = (window.location.hash || '#/').replace(/^#/, '');
+function parseHashRoute(): {
+  area: AppArea;
+  publicRoute: PublicRoute;
+  adminTab: AdminTab;
+  trackCode: string;
+  trackWa: string;
+} {
+  const rawHash = (window.location.hash || '#/').replace(/^#/, '');
+  const [hash, queryPart = ''] = rawHash.split('?');
+  const params = new URLSearchParams(queryPart);
   if (hash.startsWith('/admin')) {
     const seg = hash.split('/')[2] as AdminTab | undefined;
     const validTabs: AdminTab[] = [
@@ -56,12 +64,26 @@ function parseHashRoute(): { area: AppArea; publicRoute: PublicRoute; adminTab: 
       area: 'admin',
       publicRoute: 'home',
       adminTab: seg && validTabs.includes(seg) ? seg : 'dashboard',
+      trackCode: '',
+      trackWa: '',
     };
   }
-  if (hash.startsWith('/layanan')) return { area: 'public', publicRoute: 'services', adminTab: 'dashboard' };
-  if (hash.startsWith('/reservasi')) return { area: 'public', publicRoute: 'reserve', adminTab: 'dashboard' };
-  if (hash.startsWith('/lacak')) return { area: 'public', publicRoute: 'track', adminTab: 'dashboard' };
-  return { area: 'public', publicRoute: 'home', adminTab: 'dashboard' };
+  if (hash.startsWith('/layanan')) {
+    return { area: 'public', publicRoute: 'services', adminTab: 'dashboard', trackCode: '', trackWa: '' };
+  }
+  if (hash.startsWith('/reservasi')) {
+    return { area: 'public', publicRoute: 'reserve', adminTab: 'dashboard', trackCode: '', trackWa: '' };
+  }
+  if (hash.startsWith('/lacak')) {
+    return {
+      area: 'public',
+      publicRoute: 'track',
+      adminTab: 'dashboard',
+      trackCode: (params.get('kode') || '').trim().toUpperCase(),
+      trackWa: (params.get('wa') || '').trim(),
+    };
+  }
+  return { area: 'public', publicRoute: 'home', adminTab: 'dashboard', trackCode: '', trackWa: '' };
 }
 
 function BuJamilahApp() {
@@ -79,8 +101,8 @@ function BuJamilahApp() {
 
   const [selectedServiceForRes, setSelectedServiceForRes] = useState<ServiceType>('Baju');
   const [prefillTrack, setPrefillTrack] = useState<{ code: string; wa: string }>({
-    code: '',
-    wa: '',
+    code: initial.trackCode,
+    wa: initial.trackWa,
   });
 
   const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_BUSINESS_SETTINGS);
@@ -103,6 +125,9 @@ function BuJamilahApp() {
       setArea(parsed.area);
       setPublicRoute(parsed.publicRoute);
       setAdminTab(parsed.adminTab);
+      if (parsed.publicRoute === 'track' && (parsed.trackCode || parsed.trackWa)) {
+        setPrefillTrack({ code: parsed.trackCode, wa: parsed.trackWa });
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -348,6 +373,7 @@ function BuJamilahApp() {
             />
           ) : effectiveTab === 'dashboard' ? (
             <AdminDashboard
+              settings={settings}
               orders={orders}
               appointments={appointments}
               payments={payments}
@@ -360,6 +386,7 @@ function BuJamilahApp() {
             />
           ) : effectiveTab === 'orders' ? (
             <OrderListPage
+              settings={settings}
               orders={orders}
               onOpenOrder={openOrderDetail}
               onOpenWalkInModal={() => setWalkInOpen(true)}

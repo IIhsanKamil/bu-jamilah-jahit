@@ -6,6 +6,7 @@ interface TimeInput24Props {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  maxTime?: string;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function TimeInput24({
   value,
   onChange,
   disabled = false,
+  maxTime,
   className = '',
 }: TimeInput24Props) {
   const parts = value ? value.split(':') : [];
@@ -26,17 +28,45 @@ export function TimeInput24({
       ? parts[1]
       : '';
 
+  let maxHour: number | null = null;
+  let maxMinute: number | null = null;
+  if (maxTime && /^\d{2}:\d{2}$/.test(maxTime)) {
+    const [mh, mm] = maxTime.split(':').map(Number);
+    if (!Number.isNaN(mh) && !Number.isNaN(mm)) {
+      maxHour = mh;
+      maxMinute = mm;
+    }
+  }
+
   const minuteOptions =
     rawMinute && !BASE_MINUTES.includes(rawMinute)
       ? [...BASE_MINUTES, rawMinute].sort()
       : BASE_MINUTES;
+
+  const isHourDisabled = (h: string): boolean => {
+    if (maxHour === null) return false;
+    return Number(h) > maxHour;
+  };
+
+  const isMinuteDisabled = (m: string): boolean => {
+    if (maxHour === null || maxMinute === null || !rawHour) return false;
+    const hNum = Number(rawHour);
+    if (hNum > maxHour) return true;
+    if (hNum === maxHour) return Number(m) > maxMinute;
+    return false;
+  };
 
   const handleHourChange = (nextHour: string) => {
     if (!nextHour) {
       onChange('');
       return;
     }
-    onChange(`${nextHour}:${rawMinute || '00'}`);
+    if (isHourDisabled(nextHour)) return;
+    let nextMin = rawMinute || '00';
+    if (maxHour !== null && maxMinute !== null && Number(nextHour) === maxHour && Number(nextMin) > maxMinute) {
+      nextMin = String(maxMinute).padStart(2, '0');
+    }
+    onChange(`${nextHour}:${nextMin}`);
   };
 
   const handleMinuteChange = (nextMinute: string) => {
@@ -44,6 +74,7 @@ export function TimeInput24({
       onChange('');
       return;
     }
+    if (isMinuteDisabled(nextMinute)) return;
     onChange(`${rawHour || '09'}:${nextMinute}`);
   };
 
@@ -63,11 +94,14 @@ export function TimeInput24({
           className="bg-transparent text-sm font-mono text-[#1C1917] focus:outline-none py-1.5 cursor-pointer"
         >
           <option value="">--</option>
-          {HOURS.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
+          {HOURS.map((h) => {
+            const hourDisabled = isHourDisabled(h);
+            return (
+              <option key={h} value={h} disabled={hourDisabled}>
+                {h}
+              </option>
+            );
+          })}
         </select>
         <span className="text-[#78716C] font-semibold select-none">:</span>
         <select
@@ -78,11 +112,14 @@ export function TimeInput24({
           className="bg-transparent text-sm font-mono text-[#1C1917] focus:outline-none py-1.5 cursor-pointer"
         >
           <option value="">--</option>
-          {minuteOptions.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
+          {minuteOptions.map((m) => {
+            const minDisabled = isMinuteDisabled(m);
+            return (
+              <option key={m} value={m} disabled={minDisabled}>
+                {m}
+              </option>
+            );
+          })}
         </select>
       </div>
       <Clock className="w-4 h-4 text-[#78716C] shrink-0" aria-hidden="true" />

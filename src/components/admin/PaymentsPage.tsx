@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Receipt } from 'lucide-react';
+import { MessageCircle, Receipt } from 'lucide-react';
 import {
+  buildCustomerBillingWaUrl,
   formatRupiah,
   formatTanggalID,
   getCurrentMonthPrefixWITA,
@@ -53,6 +54,23 @@ export function PaymentsPage({
       if (dt.startsWith(yearPrefix)) yearly += amt;
     }
 
+    const pickedUpUnpaidOrders = orders
+      .filter((o) => {
+        if (o.orderStatus !== 'Sudah Diambil') return false;
+        if (o.paymentStatus === 'Lunas') return false;
+        if (o.finalPrice === null) return true;
+        return o.finalPrice - (o.totalPaid || 0) > 0;
+      })
+      .map((o) => ({
+        order: o,
+        remaining: o.finalPrice !== null ? Math.max(0, o.finalPrice - (o.totalPaid || 0)) : null,
+      }));
+
+    const totalPickedUpUnpaid = pickedUpUnpaidOrders.reduce(
+      (sum, item) => sum + (item.remaining ?? 0),
+      0
+    );
+
     const outstandingOrders = orders
       .filter((o) => {
         if (o.orderStatus === 'Dibatalkan') return false;
@@ -66,7 +84,16 @@ export function PaymentsPage({
 
     const totalOutstanding = outstandingOrders.reduce((sum, item) => sum + item.remaining, 0);
 
-    return { daily, monthly, yearly, totalReceived, totalOutstanding, outstandingOrders };
+    return {
+      daily,
+      monthly,
+      yearly,
+      totalReceived,
+      totalOutstanding,
+      outstandingOrders,
+      pickedUpUnpaidOrders,
+      totalPickedUpUnpaid,
+    };
   }, [orders, payments, today, monthPrefix, yearPrefix]);
 
   return (
@@ -110,6 +137,91 @@ export function PaymentsPage({
         </div>
       </div>
 
+      {/* Picked Up But Unpaid Orders (Tagih WA) */}
+      <section className="bg-white border border-[#B45309]/35 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D8] pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1917] font-sans">
+              Belum Lunas — Sudah Diambil
+            </h2>
+            <p className="text-xs text-[#57534E] mt-0.5">
+              Pelanggan yang sudah mengambil pakaian namun masih memiliki sisa tagihan.
+            </p>
+          </div>
+          <span className="font-mono text-xs sm:text-sm font-semibold text-[#B45309] tabular-nums">
+            {summary.pickedUpUnpaidOrders.length} order · {formatRupiah(summary.totalPickedUpUnpaid)}
+          </span>
+        </div>
+
+        {summary.pickedUpUnpaidOrders.length === 0 ? (
+          <p className="text-sm text-[#78716C]">
+            Semua pesanan yang sudah diambil telah lunas.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#E5E0D8]">
+            {summary.pickedUpUnpaidOrders.map(({ order, remaining }) => {
+              const billWaUrl = buildCustomerBillingWaUrl(order, settings);
+              return (
+                <div
+                  key={order.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenOrder(order.id)}
+                      className="text-sm font-semibold text-[#1C1917] hover:text-[#9A3412] text-left"
+                    >
+                      <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
+                      {order.customerName}
+                    </button>
+                    <p className="text-xs text-[#57534E] mt-0.5">
+                      {order.clothingType} ({order.quantity} pcs) · Sudah diambil
+                      {order.confirmedPickupDate
+                        ? ` (${formatTanggalID(order.confirmedPickupDate)})`
+                        : ''}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <span className="font-mono text-sm font-semibold text-[#B45309] tabular-nums">
+                      {remaining !== null ? formatRupiah(remaining) : 'Harga belum diisi'}
+                    </span>
+                    {billWaUrl ? (
+                      <a
+                        href={billWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Tagih
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="Nomor WhatsApp pelanggan belum valid"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#15803D]/40 text-white text-xs font-medium cursor-not-allowed"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Tagih
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenOrder(order.id)}
+                      className="min-h-[38px] px-3 rounded-lg border border-[#E5E0D8] text-xs font-medium text-[#1C1917] hover:bg-[#FAF9F6]"
+                    >
+                      Catat Bayar
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Outstanding Payment Balances */}
       <section className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-[#E5E0D8] pb-3">
@@ -122,39 +234,53 @@ export function PaymentsPage({
           <p className="text-sm text-[#78716C]">Tidak ada sisa tagihan yang belum lunas saat ini.</p>
         ) : (
           <div className="divide-y divide-[#E5E0D8]">
-            {summary.outstandingOrders.map(({ order, remaining }) => (
-              <div
-                key={order.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenOrder(order.id)}
-                    className="text-sm font-semibold text-[#1C1917] hover:text-[#9A3412] text-left"
-                  >
-                    {order.customerName} — {order.clothingType}
-                  </button>
-                  <p className="text-xs text-[#57534E] mt-0.5">
-                    <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
-                    {order.orderStatus} · Harga: {formatRupiah(order.finalPrice)} · Dibayar:{' '}
-                    {formatRupiah(order.totalPaid)}
-                  </p>
+            {summary.outstandingOrders.map(({ order, remaining }) => {
+              const billWaUrl = buildCustomerBillingWaUrl(order, settings);
+              return (
+                <div
+                  key={order.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenOrder(order.id)}
+                      className="text-sm font-semibold text-[#1C1917] hover:text-[#9A3412] text-left"
+                    >
+                      {order.customerName} — {order.clothingType}
+                    </button>
+                    <p className="text-xs text-[#57534E] mt-0.5">
+                      <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
+                      {order.orderStatus} · Harga: {formatRupiah(order.finalPrice)} · Dibayar:{' '}
+                      {formatRupiah(order.totalPaid)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <span className="font-mono text-sm font-semibold text-[#B45309] tabular-nums">
+                      Sisa {formatRupiah(remaining)}
+                    </span>
+                    {billWaUrl && (
+                      <a
+                        href={billWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Tagih
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenOrder(order.id)}
+                      className="min-h-[38px] px-3 rounded-lg border border-[#E5E0D8] text-xs font-medium text-[#1C1917] hover:bg-[#FAF9F6]"
+                    >
+                      Catat Bayar
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-sm font-semibold text-[#B45309] tabular-nums">
-                    Sisa {formatRupiah(remaining)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenOrder(order.id)}
-                    className="min-h-[38px] px-3 rounded-lg border border-[#E5E0D8] text-xs font-medium text-[#1C1917] hover:bg-[#FAF9F6]"
-                  >
-                    Catat Bayar
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

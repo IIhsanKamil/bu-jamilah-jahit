@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Save, Trash2, UserPlus, Users } from 'lucide-react';
+import { ExternalLink, Save, Trash2, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   createEmailPasswordStaffAccount,
@@ -10,6 +10,7 @@ import {
   subscribeStaffUsers,
   toggleStaffUserActive,
 } from '../../lib/firestoreService';
+import { buildGoogleMapsUrl } from '../../lib/utils';
 import type { BusinessSettings, StaffInvite, StaffRole, StaffUser } from '../../types';
 import { useToast } from '../Toast';
 
@@ -179,6 +180,34 @@ export function SettingsPage({ settings }: SettingsPageProps) {
               placeholder="Masukkan alamat lengkap tempat jahit"
               className="w-full p-3.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm"
             />
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[#1C1917]">
+                Link Titik Google Maps Usaha (Opsional)
+              </label>
+              <a
+                href={buildGoogleMapsUrl(form.address, form.googleMapsUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] hover:underline"
+              >
+                <span>Uji Buka Google Maps</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <input
+              type="url"
+              value={form.googleMapsUrl || ''}
+              onChange={(e) => setForm({ ...form, googleMapsUrl: e.target.value })}
+              placeholder="Contoh: https://maps.app.goo.gl/... atau https://maps.google.com/?q=-0.5...,117.1..."
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono"
+            />
+            <p className="text-[11px] text-[#78716C]">
+              Jika dikosongkan, klik alamat usaha otomatis membuka pencarian Google Maps berdasarkan
+              Alamat Usaha di atas.
+            </p>
           </div>
 
           <div className="space-y-1">

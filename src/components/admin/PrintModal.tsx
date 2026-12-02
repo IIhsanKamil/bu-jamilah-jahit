@@ -1,6 +1,6 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
-import { formatRupiah, formatTanggalID } from '../../lib/utils';
+import { buildGoogleMapsUrl, formatRupiah, formatTanggalID } from '../../lib/utils';
 import type { BusinessSettings, OrderRecord, PaymentRecord } from '../../types';
 
 interface PrintModalProps {
@@ -92,7 +92,14 @@ export function PrintModal({ mode, settings, order, payment, onClose }: PrintMod
                   {settings.businessName || 'Bu Jamilah Jahit'}
                 </p>
                 {settings.address && (
-                  <p className="text-xs text-[#57534E] mt-0.5">{settings.address}</p>
+                  <a
+                    href={buildGoogleMapsUrl(settings.address, settings.googleMapsUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-xs text-[#57534E] hover:text-[#9A3412] hover:underline mt-0.5"
+                  >
+                    {settings.address}
+                  </a>
                 )}
                 {settings.whatsappNumber && (
                   <p className="text-xs font-mono text-[#57534E]">WA: {settings.whatsappNumber}</p>

@@ -105,6 +105,7 @@ export interface BusinessSettings {
   whatsappNumber: string;
   operatingHours: string;
   sinceYear: string;
+  googleMapsUrl?: string;
   updatedAt?: Timestamp;
 }
 
@@ -119,6 +120,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   whatsappNumber: '',
   operatingHours: 'Senin – Sabtu, 09.00 – 17.00 WITA (Konsultasi berdasarkan janji temu)',
   sinceYear: '2002',
+  googleMapsUrl: '',
 };
 
 export interface StaffUser {

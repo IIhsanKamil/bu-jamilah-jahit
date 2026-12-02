@@ -5,6 +5,8 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  MapPin,
   MessageCircle,
   Search,
 } from 'lucide-react';
@@ -12,20 +14,17 @@ import { lookupPublicTracking, subscribePublicTracking } from '../../lib/firesto
 import { playNotificationChime } from '../../lib/notifications';
 import { useToast } from '../Toast';
 import {
+  buildGoogleMapsUrl,
   buildWhatsAppUrl,
   computeTrackingKey,
+  DEFAULT_BUSINESS_ADDRESS,
   formatRupiah,
   formatTanggalID,
   formatTimestampWITA,
   getPaymentStatusColor,
   getStatusTone,
 } from '../../lib/utils';
-import {
-  PRODUCTION_STATUSES,
-  RESERVATION_STATUSES,
-  type BusinessSettings,
-  type PublicTrackingRecord,
-} from '../../types';
+import type { BusinessSettings, OrderStatus, PublicTrackingRecord } from '../../types';
 
 interface OrderTrackingPageProps {
   settings: BusinessSettings;
@@ -34,7 +33,25 @@ interface OrderTrackingPageProps {
   onBackHome: () => void;
 }
 
-const ORDERED_STAGES = [...RESERVATION_STATUSES, ...PRODUCTION_STATUSES];
+const ORDERED_STAGES: OrderStatus[] = [
+  'Pesanan Masuk',
+  'Menunggu Konsultasi / Pengukuran',
+  'Pesanan Disetujui',
+  'Persiapan Bahan',
+  'Pemrosesan Bahan',
+  'Packing',
+  'Selesai / Siap Diambil',
+  'Sudah Diambil',
+];
+
+function resolveCustomerStageIndex(status: OrderStatus): number {
+  const directIdx = ORDERED_STAGES.indexOf(status);
+  if (directIdx !== -1) return directIdx;
+  if (status === 'Menunggu Konfirmasi' || status === 'Perlu Diskusi') return 0;
+  if (status === 'Jadwal Konsultasi Dikonfirmasi') return 1;
+  if (status === 'Penjahitan dan Pemasangan Aksesori') return 4;
+  return -1;
+}
 
 export function OrderTrackingPage({
   settings,
@@ -120,7 +137,7 @@ export function OrderTrackingPage({
           );
         } else {
           setError(
-            'Pesanan tidak ditemukan. Pastikan kode pesanan (misal: BJ-2026-00001) dan nomor WhatsApp sesuai.'
+            'Pesanan tidak ditemukan. Pastikan kode pesanan (misal: BJ260001) dan nomor WhatsApp sesuai.'
           );
         }
       } else {
@@ -138,6 +155,8 @@ export function OrderTrackingPage({
   };
 
   useEffect(() => {
+    if (initialOrderCode) setOrderCode(initialOrderCode);
+    if (initialWhatsapp) setWhatsappNumber(initialWhatsapp);
     if (initialOrderCode && initialWhatsapp) {
       void executeLookup(initialOrderCode, initialWhatsapp);
     }
@@ -149,7 +168,7 @@ export function OrderTrackingPage({
     void executeLookup(orderCode, whatsappNumber);
   };
 
-  const currentStageIndex = result ? ORDERED_STAGES.indexOf(result.orderStatus) : -1;
+  const currentStageIndex = result ? resolveCustomerStageIndex(result.orderStatus) : -1;
   const remainingBalance =
     result && result.finalPrice !== null
       ? Math.max(0, result.finalPrice - (result.totalPaid || 0))
@@ -161,6 +180,8 @@ export function OrderTrackingPage({
         `Halo ${settings.businessName}, saya ${result.customerName} ingin menanyakan progres pesanan dengan kode ${result.orderCode} (${result.clothingType}). Terima kasih.`
       )
     : null;
+  const businessAddress = settings.address?.trim() || DEFAULT_BUSINESS_ADDRESS;
+  const mapsUrl = buildGoogleMapsUrl(businessAddress, settings.googleMapsUrl);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
@@ -198,7 +219,7 @@ export function OrderTrackingPage({
               required
               value={orderCode}
               onChange={(e) => setOrderCode(e.target.value)}
-              placeholder="Contoh: BJ-2026-00001"
+              placeholder="Contoh: BJ260001"
               className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono uppercase text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#9A3412]"
             />
           </div>
@@ -366,18 +387,18 @@ export function OrderTrackingPage({
             </div>
           </div>
 
-          {/* 12-Stage Visual Progress */}
+          {/* Vertical Visual Progress */}
           {result.orderStatus !== 'Dibatalkan' && (
             <div className="pt-4 border-t border-[#E5E0D8] space-y-3">
               <p className="text-xs font-semibold text-[#1C1917]">Tahapan Pesanan</p>
-              <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <ol className="flex flex-col gap-2">
                 {ORDERED_STAGES.map((stage, idx) => {
                   const done = currentStageIndex >= idx;
                   const current = currentStageIndex === idx;
                   return (
                     <li
                       key={stage}
-                      className={`flex items-center gap-2.5 text-xs sm:text-sm py-1.5 px-2.5 rounded-lg ${
+                      className={`flex items-center gap-2.5 text-xs sm:text-sm py-2 px-3 rounded-lg ${
                         current
                           ? 'bg-[#9A3412]/8 text-[#9A3412] font-semibold'
                           : done
@@ -403,6 +424,23 @@ export function OrderTrackingPage({
               </ol>
             </div>
           )}
+
+          {/* Business Location Link */}
+          <div className="pt-4 border-t border-[#E5E0D8] flex items-start gap-2.5 text-sm">
+            <MapPin className="w-4 h-4 text-[#9A3412] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-medium text-[#57534E]">Alamat Usaha (Klik untuk Google Maps)</p>
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#1C1917] hover:text-[#9A3412] underline decoration-[#E5E0D8] hover:decoration-[#9A3412] underline-offset-4 mt-0.5 transition-colors"
+              >
+                <span>{businessAddress}</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#9A3412]" />
+              </a>
+            </div>
+          </div>
 
           {/* WhatsApp Contact Action */}
           {waTrackUrl && (

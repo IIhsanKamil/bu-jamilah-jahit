@@ -52,7 +52,7 @@ export function ReservationForm({
   const [quantity, setQuantity] = useState('1');
   const [fabricDescription, setFabricDescription] = useState('');
   const [fabricColor, setFabricColor] = useState('');
-  const [fabricProvider, setFabricProvider] = useState<FabricProvider>('Pelanggan');
+  const [fabricProvider, setFabricProvider] = useState<FabricProvider>('Diskusi Saat Konsultasi');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [referenceImage, setReferenceImage] = useState<{
     dataUrl: string;
@@ -107,8 +107,16 @@ export function ReservationForm({
       setFormError('Mohon isi jenis pakaian dan deskripsi model yang diinginkan.');
       return;
     }
+    if (!Number.isFinite(Number(quantity)) || Number(quantity) < 1) {
+      setFormError('Jumlah pesanan minimal 1 pcs.');
+      return;
+    }
     if (!requestedConsultationDate) {
       setFormError('Mohon pilih usulan tanggal kunjungan konsultasi.');
+      return;
+    }
+    if (requestedConsultationTime && requestedConsultationTime > '21:00') {
+      setFormError('Usulan jam kunjungan maksimal pukul 21:00 WITA.');
       return;
     }
 
@@ -460,9 +468,30 @@ export function ReservationForm({
                 type="number"
                 min={1}
                 max={500}
+                step={1}
                 required
                 value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
+                onKeyDown={(e) => {
+                  if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '') {
+                    setQuantity('');
+                    return;
+                  }
+                  const num = Math.floor(Number(raw));
+                  if (!Number.isNaN(num)) {
+                    setQuantity(String(Math.max(1, Math.min(500, num))));
+                  }
+                }}
+                onBlur={() => {
+                  if (!quantity || Number(quantity) < 1) {
+                    setQuantity('1');
+                  }
+                }}
                 className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] text-sm font-mono text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#9A3412]"
               />
             </div>
@@ -604,10 +633,11 @@ export function ReservationForm({
 
             <div className="space-y-1.5">
               <label htmlFor="res-time" className="block text-sm font-medium text-[#1C1917]">
-                Usulan Jam (WITA)
+                Usulan Jam (WITA · Maks. 21:00)
               </label>
               <TimeInput24
                 id="res-time"
+                maxTime="21:00"
                 value={requestedConsultationTime}
                 onChange={setRequestedConsultationTime}
                 className="min-h-[44px]"

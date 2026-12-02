@@ -1,7 +1,9 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { OrderStatus, PaymentStatus } from '../types';
+import type { BusinessSettings, OrderRecord, OrderStatus, PaymentStatus } from '../types';
 
 export const APP_TIMEZONE = 'Asia/Makassar';
+export const DEFAULT_BUSINESS_ADDRESS =
+  'Jl. Nahkoda, RT. 14, No.71, Kel. Bukuan, Kec. Palaran, Kota Samarinda';
 
 export function formatRupiah(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || Number.isNaN(amount)) {
@@ -110,6 +112,91 @@ export function buildWhatsAppUrl(rawPhone: string, message: string): string | nu
   const normalized = normalizeWhatsApp(rawPhone);
   if (!normalized || normalized.length < 9) return null;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildGoogleMapsUrl(
+  address?: string | null,
+  customMapsUrl?: string | null
+): string {
+  const trimmedCustom = (customMapsUrl ?? '').trim();
+  if (/^https?:\/\//i.test(trimmedCustom)) {
+    return trimmedCustom;
+  }
+  const queryAddress = (address ?? '').trim() || DEFAULT_BUSINESS_ADDRESS;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryAddress)}`;
+}
+
+export function buildCustomerTrackingUrl(orderCode: string, whatsappNumber: string): string {
+  const cleanCode = orderCode.trim().toUpperCase();
+  const cleanWa = normalizeWhatsApp(whatsappNumber);
+  const base =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : '';
+  return `${base}#/lacak?kode=${encodeURIComponent(cleanCode)}&wa=${encodeURIComponent(cleanWa)}`;
+}
+
+export function getDaysWaitingPickup(order: OrderRecord, todayWita: string): number {
+  if (order.orderStatus !== 'Selesai / Siap Diambil') return 0;
+  const readyDate = timestampToDateStringWITA(order.updatedAt);
+  const diffReady = readyDate ? (daysBetween(readyDate, todayWita) ?? 0) : 0;
+  const diffPickup = order.confirmedPickupDate
+    ? (daysBetween(order.confirmedPickupDate, todayWita) ?? 0)
+    : 0;
+  return Math.max(0, diffReady, diffPickup);
+}
+
+export function buildCustomerBillingWaUrl(
+  order: OrderRecord,
+  settings: BusinessSettings
+): string | null {
+  const remaining =
+    order.finalPrice !== null ? Math.max(0, order.finalPrice - (order.totalPaid || 0)) : null;
+  const businessName = settings.businessName || 'Bu Jamilah Jahit';
+  const trackingUrl = buildCustomerTrackingUrl(order.orderCode, order.whatsappNumber);
+  const message = [
+    `Halo ${order.customerName}, ini dari ${businessName}.`,
+    `Mengingatkan untuk pelunasan pembayaran pesanan jahit Anda yang sudah diambil:`,
+    `- Nomor Order: ${order.orderCode}`,
+    `- Jenis Pesanan: ${order.clothingType} (${order.quantity} pcs)`,
+    remaining !== null
+      ? `- Sisa yang Harus Dibayar: ${formatRupiah(remaining)}`
+      : '- Status Pembayaran: Belum Lunas',
+    `- Lacak Pesanan: ${trackingUrl}`,
+    `Mohon konfirmasinya ya. Terima kasih.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return buildWhatsAppUrl(order.whatsappNumber, message);
+}
+
+export function buildPickupReminderWaUrl(
+  order: OrderRecord,
+  settings: BusinessSettings,
+  daysWaiting: number
+): string | null {
+  const remaining =
+    order.finalPrice !== null ? Math.max(0, order.finalPrice - (order.totalPaid || 0)) : null;
+  const businessName = settings.businessName || 'Bu Jamilah Jahit';
+  const mapsUrl = buildGoogleMapsUrl(settings.address, settings.googleMapsUrl);
+  const trackingUrl = buildCustomerTrackingUrl(order.orderCode, order.whatsappNumber);
+  const message = [
+    `Halo ${order.customerName}, ini dari ${businessName}.`,
+    `Mengingatkan bahwa pesanan jahit Anda sudah selesai dan siap diambil sejak ${daysWaiting} hari lalu:`,
+    `- Nomor Order: ${order.orderCode}`,
+    `- Jenis Pesanan: ${order.clothingType} (${order.quantity} pcs)`,
+    remaining !== null && remaining > 0
+      ? `- Sisa yang Harus Dibayar: ${formatRupiah(remaining)}`
+      : remaining === 0
+        ? `- Pembayaran: Lunas`
+        : '',
+    `- Alamat Pengambilan (Google Maps): ${mapsUrl}`,
+    `- Lacak Pesanan: ${trackingUrl}`,
+    `Silakan konfirmasi jika ingin mengambil hari ini. Terima kasih.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return buildWhatsAppUrl(order.whatsappNumber, message);
 }
 
 export function sanitizeEmailKey(email: string): string {

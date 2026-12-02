@@ -2,18 +2,23 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BellRing,
   Calendar,
   Database,
+  MessageCircle,
   Plus,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { clearOptionalSampleData, loadOptionalSampleData } from '../../lib/firestoreService';
 import {
+  buildCustomerBillingWaUrl,
+  buildPickupReminderWaUrl,
   formatRupiah,
   formatTanggalPendekID,
   formatTimestampWITA,
   getCurrentMonthPrefixWITA,
+  getDaysWaitingPickup,
   getStatusTone,
   getTodayWITA,
   isOrderNearingDeadline,
@@ -22,6 +27,7 @@ import {
 } from '../../lib/utils';
 import type {
   AppointmentRecord,
+  BusinessSettings,
   OrderRecord,
   PaymentRecord,
   StatusHistoryRecord,
@@ -29,6 +35,7 @@ import type {
 import { useToast } from '../Toast';
 
 interface AdminDashboardProps {
+  settings: BusinessSettings;
   orders: OrderRecord[];
   appointments: AppointmentRecord[];
   payments: PaymentRecord[];
@@ -41,6 +48,7 @@ interface AdminDashboardProps {
 }
 
 export function AdminDashboard({
+  settings,
   orders,
   appointments,
   payments,
@@ -96,6 +104,27 @@ export function AdminDashboard({
       .filter((p) => (p.paymentDate || '').startsWith(monthPrefix))
       .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
+    const pickupReminders = orders
+      .map((o) => ({ order: o, daysWaiting: getDaysWaitingPickup(o, todayWita) }))
+      .filter((item) => item.daysWaiting > 3);
+
+    const pickedUpUnpaid = orders
+      .filter((o) => {
+        if (o.orderStatus !== 'Sudah Diambil') return false;
+        if (o.paymentStatus === 'Lunas') return false;
+        if (o.finalPrice === null) return true;
+        return o.finalPrice - (o.totalPaid || 0) > 0;
+      })
+      .map((o) => ({
+        order: o,
+        remaining: o.finalPrice !== null ? Math.max(0, o.finalPrice - (o.totalPaid || 0)) : null,
+      }));
+
+    const totalPickedUpUnpaid = pickedUpUnpaid.reduce(
+      (sum, item) => sum + (item.remaining ?? 0),
+      0
+    );
+
     return {
       activeOrders,
       newReservations,
@@ -107,6 +136,9 @@ export function AdminDashboard({
       todaysOrders,
       todaysConfirmedAppointments,
       monthlyRevenue,
+      pickupReminders,
+      pickedUpUnpaid,
+      totalPickedUpUnpaid,
     };
   }, [orders, appointments, payments, todayWita, monthPrefix]);
 
@@ -238,6 +270,138 @@ export function AdminDashboard({
             </div>
           )}
         </div>
+      )}
+
+      {/* >3 Days Waiting Pickup Alert Card */}
+      {metrics.pickupReminders.length > 0 && (
+        <section className="bg-[#FFFBEB] border border-[#B45309]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div>
+            <p className="text-sm sm:text-base font-semibold text-[#92400E] flex items-center gap-2">
+              <BellRing className="w-4 h-4 shrink-0" />
+              {metrics.pickupReminders.length} pesanan belum diambil lebih dari 3 hari
+            </p>
+            <p className="text-xs text-[#78350F] mt-0.5">
+              Ingatkan pelanggannya lewat WhatsApp
+            </p>
+          </div>
+          <div className="divide-y divide-[#B45309]/20">
+            {metrics.pickupReminders.map(({ order, daysWaiting }) => {
+              const waUrl = buildPickupReminderWaUrl(order, settings, daysWaiting);
+              return (
+                <div
+                  key={order.id}
+                  className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenOrder(order.id)}
+                    className="text-left min-w-0 hover:opacity-80"
+                  >
+                    <p className="text-sm font-semibold text-[#1C1917] truncate">
+                      <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
+                      {order.customerName}
+                    </p>
+                    <p className="text-xs text-[#57534E] mt-0.5 truncate">
+                      Siap diambil {daysWaiting} hari lalu · {order.clothingType} ({order.quantity}{' '}
+                      pcs) · {order.paymentStatus}
+                    </p>
+                  </button>
+                  {waUrl ? (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] shrink-0 transition-colors"
+                    >
+                      <BellRing className="w-3.5 h-3.5" />
+                      Ingatkan
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      title="Nomor WhatsApp pelanggan belum valid"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#15803D]/40 text-white text-xs font-medium cursor-not-allowed shrink-0"
+                    >
+                      <BellRing className="w-3.5 h-3.5" />
+                      Ingatkan
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Picked Up But Unpaid Alert Card (Owner Only) */}
+      {isOwner && metrics.pickedUpUnpaid.length > 0 && (
+        <section className="bg-white border border-[#B45309]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm sm:text-base font-semibold text-[#1C1917]">
+                Belum Lunas — Sudah Diambil
+              </p>
+              <p className="text-xs text-[#57534E] mt-0.5">
+                Pesanan yang sudah diambil pelanggan namun masih memiliki sisa pembayaran.
+              </p>
+            </div>
+            <span className="font-mono text-xs sm:text-sm font-semibold text-[#B45309] tabular-nums">
+              {metrics.pickedUpUnpaid.length} order · {formatRupiah(metrics.totalPickedUpUnpaid)}
+            </span>
+          </div>
+          <div className="divide-y divide-[#E5E0D8]">
+            {metrics.pickedUpUnpaid.map(({ order, remaining }) => {
+              const billWaUrl = buildCustomerBillingWaUrl(order, settings);
+              return (
+                <div
+                  key={order.id}
+                  className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenOrder(order.id)}
+                    className="text-left min-w-0 hover:opacity-80"
+                  >
+                    <p className="text-sm font-semibold text-[#1C1917] truncate">
+                      <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
+                      {order.customerName}
+                    </p>
+                    <p className="text-xs text-[#57534E] mt-0.5 truncate">
+                      {order.clothingType} ({order.quantity} pcs) · Sudah diambil
+                    </p>
+                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono text-sm font-semibold text-[#B45309] tabular-nums">
+                      {remaining !== null ? formatRupiah(remaining) : 'Belum diisi'}
+                    </span>
+                    {billWaUrl ? (
+                      <a
+                        href={billWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Tagih
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="Nomor WhatsApp pelanggan belum valid"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#15803D]/40 text-white text-xs font-medium cursor-not-allowed"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Tagih
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* 6 Summary KPI Cards */}

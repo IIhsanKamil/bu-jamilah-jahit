@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search, ChevronRight } from 'lucide-react';
+import { BellRing, ChevronRight, MessageCircle, Plus, Search } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
+  buildCustomerBillingWaUrl,
+  buildPickupReminderWaUrl,
   formatTanggalPendekID,
+  getDaysWaitingPickup,
   getPaymentStatusColor,
   getStatusTone,
+  getTodayWITA,
   timestampToDateStringWITA,
 } from '../../lib/utils';
-import type { OrderRecord } from '../../types';
+import type { BusinessSettings, OrderRecord } from '../../types';
 
 type OrderFilter =
   | 'all'
@@ -29,12 +33,14 @@ const FILTER_TABS: { id: OrderFilter; label: string }[] = [
 ];
 
 interface OrderListPageProps {
+  settings: BusinessSettings;
   orders: OrderRecord[];
   onOpenOrder: (orderId: string) => void;
   onOpenWalkInModal: () => void;
 }
 
 export function OrderListPage({
+  settings,
   orders,
   onOpenOrder,
   onOpenWalkInModal,
@@ -42,6 +48,15 @@ export function OrderListPage({
   const { isOwner } = useAuth();
   const [filter, setFilter] = useState<OrderFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const todayWita = getTodayWITA();
+
+  const pickupReminders = useMemo(
+    () =>
+      orders
+        .map((o) => ({ order: o, daysWaiting: getDaysWaitingPickup(o, todayWita) }))
+        .filter((item) => item.daysWaiting > 3),
+    [orders, todayWita]
+  );
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -127,6 +142,58 @@ export function OrderListPage({
         })}
       </div>
 
+      {/* >3 Days Waiting Pickup Alert Banner */}
+      {pickupReminders.length > 0 && (
+        <section className="bg-[#FFFBEB] border border-[#B45309]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div>
+            <p className="text-sm sm:text-base font-semibold text-[#92400E] flex items-center gap-2">
+              <BellRing className="w-4 h-4 shrink-0" />
+              {pickupReminders.length} pesanan belum diambil lebih dari 3 hari
+            </p>
+            <p className="text-xs text-[#78350F] mt-0.5">
+              Ingatkan pelanggannya lewat WhatsApp
+            </p>
+          </div>
+          <div className="divide-y divide-[#B45309]/20">
+            {pickupReminders.map(({ order, daysWaiting }) => {
+              const waUrl = buildPickupReminderWaUrl(order, settings, daysWaiting);
+              return (
+                <div
+                  key={order.id}
+                  className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenOrder(order.id)}
+                    className="text-left min-w-0 hover:opacity-80"
+                  >
+                    <p className="text-sm font-semibold text-[#1C1917] truncate">
+                      <span className="font-mono text-[#9A3412]">{order.orderCode}</span> ·{' '}
+                      {order.customerName}
+                    </p>
+                    <p className="text-xs text-[#57534E] mt-0.5 truncate">
+                      Siap diambil {daysWaiting} hari lalu · {order.clothingType} ({order.quantity}{' '}
+                      pcs) · {order.paymentStatus}
+                    </p>
+                  </button>
+                  {waUrl && (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] shrink-0 transition-colors"
+                    >
+                      <BellRing className="w-3.5 h-3.5" />
+                      Ingatkan
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Empty State */}
       {filteredOrders.length === 0 ? (
         <div className="bg-white border border-[#E5E0D8] rounded-2xl p-8 text-center space-y-2">
@@ -139,49 +206,74 @@ export function OrderListPage({
         <>
           {/* Mobile Cards */}
           <div className="grid grid-cols-1 gap-3 md:hidden">
-            {filteredOrders.map((ord) => (
-              <button
-                key={ord.id}
-                type="button"
-                onClick={() => onOpenOrder(ord.id)}
-                className="w-full text-left bg-white border border-[#E5E0D8] rounded-2xl p-4 space-y-2.5 active:scale-[0.99] transition-transform"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-xs font-semibold text-[#9A3412] tabular-nums">
-                      {ord.orderCode}
+            {filteredOrders.map((ord) => {
+              const needsBilling =
+                isOwner &&
+                ord.orderStatus === 'Sudah Diambil' &&
+                ord.paymentStatus !== 'Lunas' &&
+                (ord.finalPrice === null || ord.finalPrice - (ord.totalPaid || 0) > 0);
+              const billWaUrl = needsBilling ? buildCustomerBillingWaUrl(ord, settings) : null;
+              return (
+                <div
+                  key={ord.id}
+                  className="w-full bg-white border border-[#E5E0D8] rounded-2xl p-4 space-y-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenOrder(ord.id)}
+                    className="w-full text-left space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-xs font-semibold text-[#9A3412] tabular-nums">
+                          {ord.orderCode}
+                        </p>
+                        <p className="text-base font-semibold text-[#1C1917] mt-0.5">
+                          {ord.customerName}
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#78716C] shrink-0 mt-1" />
+                    </div>
+
+                    <p className="text-sm text-[#57534E]">
+                      {ord.clothingType} · {ord.quantity} pcs
                     </p>
-                    <p className="text-base font-semibold text-[#1C1917] mt-0.5">
-                      {ord.customerName}
-                    </p>
+                  </button>
+
+                  <div className="pt-2 border-t border-[#E5E0D8] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className={`font-semibold ${getStatusTone(ord.orderStatus).textClass}`}>
+                      {ord.orderStatus}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-medium ${getPaymentStatusColor(ord.paymentStatus)}`}>
+                        {ord.paymentStatus}
+                      </span>
+                      {billWaUrl && (
+                        <a
+                          href={billWaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded-lg bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534]"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          Tagih
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#78716C] shrink-0 mt-1" />
-                </div>
 
-                <p className="text-sm text-[#57534E]">
-                  {ord.clothingType} · {ord.quantity} pcs
-                </p>
-
-                <div className="pt-2 border-t border-[#E5E0D8] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className={`font-semibold ${getStatusTone(ord.orderStatus).textClass}`}>
-                    {ord.orderStatus}
-                  </span>
-                  <span className={`font-medium ${getPaymentStatusColor(ord.paymentStatus)}`}>
-                    {ord.paymentStatus}
-                  </span>
+                  <div className="flex items-center justify-between text-xs text-[#78716C] font-mono tabular-nums">
+                    <span>Masuk: {formatTanggalPendekID(timestampToDateStringWITA(ord.createdAt))}</span>
+                    <span>
+                      Ambil:{' '}
+                      {ord.confirmedPickupDate
+                        ? formatTanggalPendekID(ord.confirmedPickupDate)
+                        : 'Belum'}
+                    </span>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between text-xs text-[#78716C] font-mono tabular-nums">
-                  <span>Masuk: {formatTanggalPendekID(timestampToDateStringWITA(ord.createdAt))}</span>
-                  <span>
-                    Ambil:{' '}
-                    {ord.confirmedPickupDate
-                      ? formatTanggalPendekID(ord.confirmedPickupDate)
-                      : 'Belum'}
-                  </span>
-                </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop Table */}
@@ -201,52 +293,74 @@ export function OrderListPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E0D8] text-sm">
-                  {filteredOrders.map((ord) => (
-                    <tr
-                      key={ord.id}
-                      onClick={() => onOpenOrder(ord.id)}
-                      className="hover:bg-[#FAF9F6] cursor-pointer transition-colors"
-                    >
-                      <td className="py-3 px-4 font-mono text-xs font-semibold text-[#9A3412] whitespace-nowrap tabular-nums">
-                        {ord.orderCode}
-                      </td>
-                      <td className="py-3 px-4">
-                        <p className="font-medium text-[#1C1917]">{ord.customerName}</p>
-                        <p className="text-xs font-mono text-[#78716C] tabular-nums">
-                          {ord.whatsappNumber}
-                        </p>
-                      </td>
-                      <td className="py-3 px-4 text-[#1C1917]">
-                        <p>{ord.clothingType}</p>
-                        <p className="text-xs text-[#78716C]">{ord.serviceType}</p>
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#1C1917]">
-                        {ord.quantity}
-                      </td>
-                      <td className="py-3 px-4 text-xs font-mono text-[#57534E] whitespace-nowrap tabular-nums">
-                        {formatTanggalPendekID(timestampToDateStringWITA(ord.createdAt))}
-                      </td>
-                      <td className="py-3 px-4 text-xs font-mono text-[#57534E] whitespace-nowrap tabular-nums">
-                        {ord.confirmedPickupDate
-                          ? formatTanggalPendekID(ord.confirmedPickupDate)
-                          : '—'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-xs font-semibold ${getStatusTone(ord.orderStatus).textClass}`}
-                        >
-                          {ord.orderStatus}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-xs font-medium ${getPaymentStatusColor(ord.paymentStatus)}`}
-                        >
-                          {ord.paymentStatus}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredOrders.map((ord) => {
+                    const needsBilling =
+                      isOwner &&
+                      ord.orderStatus === 'Sudah Diambil' &&
+                      ord.paymentStatus !== 'Lunas' &&
+                      (ord.finalPrice === null || ord.finalPrice - (ord.totalPaid || 0) > 0);
+                    const billWaUrl = needsBilling ? buildCustomerBillingWaUrl(ord, settings) : null;
+                    return (
+                      <tr
+                        key={ord.id}
+                        onClick={() => onOpenOrder(ord.id)}
+                        className="hover:bg-[#FAF9F6] cursor-pointer transition-colors"
+                      >
+                        <td className="py-3 px-4 font-mono text-xs font-semibold text-[#9A3412] whitespace-nowrap tabular-nums">
+                          {ord.orderCode}
+                        </td>
+                        <td className="py-3 px-4">
+                          <p className="font-medium text-[#1C1917]">{ord.customerName}</p>
+                          <p className="text-xs font-mono text-[#78716C] tabular-nums">
+                            {ord.whatsappNumber}
+                          </p>
+                        </td>
+                        <td className="py-3 px-4 text-[#1C1917]">
+                          <p>{ord.clothingType}</p>
+                          <p className="text-xs text-[#78716C]">{ord.serviceType}</p>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-[#1C1917]">
+                          {ord.quantity}
+                        </td>
+                        <td className="py-3 px-4 text-xs font-mono text-[#57534E] whitespace-nowrap tabular-nums">
+                          {formatTanggalPendekID(timestampToDateStringWITA(ord.createdAt))}
+                        </td>
+                        <td className="py-3 px-4 text-xs font-mono text-[#57534E] whitespace-nowrap tabular-nums">
+                          {ord.confirmedPickupDate
+                            ? formatTanggalPendekID(ord.confirmedPickupDate)
+                            : '—'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`text-xs font-semibold ${getStatusTone(ord.orderStatus).textClass}`}
+                          >
+                            {ord.orderStatus}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-xs font-medium ${getPaymentStatusColor(ord.paymentStatus)}`}
+                            >
+                              {ord.paymentStatus}
+                            </span>
+                            {billWaUrl && (
+                              <a
+                                href={billWaUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-lg bg-[#15803D] text-white text-xs font-medium hover:bg-[#166534] whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                Tagih
+                              </a>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

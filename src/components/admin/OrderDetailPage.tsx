@@ -31,6 +31,7 @@ import {
   updateOrderStatus,
 } from '../../lib/firestoreService';
 import {
+  buildCustomerTrackingUrl,
   buildWhatsAppUrl,
   formatRupiah,
   formatTanggalID,
@@ -282,6 +283,7 @@ export function OrderDetailPage({
           ? `- Harga yang Harus Dibayar: ${formatRupiah(remainingBalance)} (Sudah dibayar ${formatRupiah(order.totalPaid)} dari total ${formatRupiah(order.finalPrice!)})`
           : `- Harga yang Harus Dibayar: ${formatRupiah(remainingBalance)}`;
 
+  const trackingUrl = buildCustomerTrackingUrl(order.orderCode, order.whatsappNumber);
   const customerWaMessage = [
     `Halo ${order.customerName}, ini dari ${businessDisplayName}.`,
     `Berikut informasi terbaru pesanan Anda:`,
@@ -297,6 +299,7 @@ export function OrderDetailPage({
       ? `- Jadwal Pengambilan: ${formatTanggalID(order.confirmedPickupDate)}`
       : '',
     amountDueLine,
+    `- Lacak Pesanan Langsung: ${trackingUrl}`,
     'Terima kasih.',
   ]
     .filter(Boolean)

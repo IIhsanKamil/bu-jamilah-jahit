@@ -103,6 +103,7 @@ export async function saveBusinessSettings(settings: BusinessSettings): Promise<
       whatsappNumber: clampStr(settings.whatsappNumber, 30),
       operatingHours: clampStr(settings.operatingHours, 200),
       sinceYear: clampStr(settings.sinceYear || '2002', 10),
+      googleMapsUrl: clampStr(settings.googleMapsUrl, 500),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -149,7 +150,8 @@ async function nextSequence(counterPrefix: 'orders' | 'receipts'): Promise<{
 
 export async function generateUniqueOrderCode(): Promise<string> {
   const { year, seq } = await nextSequence('orders');
-  return `BJ-${year}-${String(seq).padStart(5, '0')}`;
+  const yy = String(year).slice(-2);
+  return `BJ${yy}${String(seq).padStart(4, '0')}`;
 }
 
 export async function generateUniqueReceiptNumber(): Promise<string> {
